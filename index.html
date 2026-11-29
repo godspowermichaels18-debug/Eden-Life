@@ -8,59 +8,153 @@
 
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;background:#102b20;color:white;
- font-family:Arial,sans-serif;overflow:hidden;
-}
-#top{
- height:65px;background:#173b2a;
- display:flex;align-items:center;
- justify-content:space-around;
- gap:5px;padding:5px;font-size:12px;
-}
-#game{
- display:block;width:100%;
- height:calc(100dvh - 155px);
- background:#74a85c;
-}
-#bottom{
- height:90px;background:#173b2a;
- display:flex;align-items:center;
- justify-content:space-around;
-}
-button{
- background:#a6d96a;color:#17351e;
- border:0;border-radius:9px;
- padding:12px;font-weight:bold;
-}
-#controls{
- display:flex;gap:8px;align-items:center;
-}
-.move{
- width:52px;height:45px;font-size:20px;
+ margin:0;
+ background:#102b20;
+ color:white;
+ font-family:Arial,sans-serif;
+ overflow:hidden;
  touch-action:none;
 }
+
+#top{
+ height:65px;
+ background:#173b2a;
+ display:flex;
+ align-items:center;
+ justify-content:space-around;
+ gap:5px;
+ padding:5px;
+ font-size:12px;
+}
+
+#game{
+ display:block;
+ width:100%;
+ height:calc(100dvh - 210px);
+ background:#74a85c;
+}
+
+#bottom{
+ height:145px;
+ background:#173b2a;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:8px;
+ gap:8px;
+}
+
+button{
+ background:#a6d96a;
+ color:#17351e;
+ border:0;
+ border-radius:9px;
+ padding:10px;
+ font-weight:bold;
+}
+
+#joystick{
+ width:145px;
+ height:120px;
+ border-radius:15px;
+ background:rgba(220,240,210,.08);
+ position:relative;
+ flex-shrink:0;
+ touch-action:none;
+}
+
+#joyBase{
+ width:100px;
+ height:100px;
+ border-radius:50%;
+ background:rgba(220,240,210,.20);
+ border:3px solid #9ab58c;
+ position:absolute;
+ left:50%;
+ top:50%;
+ transform:translate(-50%,-50%);
+}
+
+#stick{
+ width:44px;
+ height:44px;
+ border-radius:50%;
+ background:#a6d96a;
+ border:3px solid white;
+ position:absolute;
+ left:50%;
+ top:50%;
+ transform:translate(-50%,-50%);
+}
+
+.action-grid{
+ flex:1;
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;
+}
+
+.action-grid button{
+ min-width:0;
+ height:49px;
+ padding:3px;
+ font-size:10px;
+ touch-action:none;
+}
+
+.action-grid button:active{
+ background:#e0f5ad;
+ transform:scale(.95);
+}
+
 #start{
- position:fixed;inset:0;background:#102b20;
- display:flex;align-items:center;
- justify-content:center;z-index:5;
+ position:fixed;
+ inset:0;
+ background:#102b20;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ z-index:5;
 }
+
 .panel{
- width:90%;max-width:380px;
- background:#1b4430;padding:25px;
- border-radius:18px;text-align:center;
+ width:90%;
+ max-width:380px;
+ background:#1b4430;
+ padding:25px;
+ border-radius:18px;
+ text-align:center;
 }
+
 input{
- width:100%;padding:13px;
- margin:12px 0;border-radius:8px;
- border:0;font-size:16px;
+ width:100%;
+ padding:13px;
+ margin:12px 0;
+ border-radius:8px;
+ border:0;
+ font-size:16px;
 }
+
 #message{
- position:fixed;top:75px;left:50%;
+ position:fixed;
+ top:75px;
+ left:50%;
  transform:translateX(-50%);
- background:#173b2a;padding:10px 15px;
- border-radius:10px;display:none;
+ background:#173b2a;
+ padding:10px 15px;
+ border-radius:10px;
+ display:none;
  z-index:2;
+}
+
+@media(max-width:380px){
+ #joystick{width:120px}
+ #joyBase{width:90px;height:90px}
+ #bottom{padding:5px;gap:4px}
+ .action-grid{gap:4px}
+ .action-grid button{font-size:9px}
 }
 </style>
 </head>
@@ -92,25 +186,43 @@ input{
 
 <div id="message"></div>
 
+<!-- NEW GAME CONTROLS -->
+
 <div id="bottom">
- <div id="controls">
-  <button class="move" data-dir="up">▲</button>
-  <button class="move" data-dir="left">◀</button>
-  <button class="move" data-dir="down">▼</button>
-  <button class="move" data-dir="right">▶</button>
+
+ <div id="joystick">
+  <div id="joyBase">
+   <div id="stick"></div>
+  </div>
  </div>
- <button onclick="interact()">INTERACT</button>
+
+ <div class="action-grid">
+  <button id="runBtn">🏃 RUN</button>
+  <button id="jumpBtn">⬆ JUMP</button>
+  <button id="stopBtn">⏹ STOP</button>
+
+  <button id="interactBtn">✋ PICK</button>
+  <button id="throwBtn">🎯 THROW</button>
+  <button id="modeBtn">🔄 FIXED</button>
+ </div>
+
 </div>
 
 <script>
+
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 
 let W=0,H=0;
 let started=false;
+
 let player={
- x:400,y:300,speed:3,
- name:"Explorer"
+ x:400,y:300,
+ speed:3,
+ name:"Explorer",
+ facingX:0,
+ facingY:1,
+ jump:0
 };
 
 let health=100,energy=100;
@@ -118,19 +230,34 @@ let food=0,coins=0;
 let day=1,minute=8*60;
 
 let keys={};
-let touch={};
+
+let joyX=0,joyY=0;
+let joyActive=false;
+let joyPointer=null;
+
+let runHeld=false;
+let joystickMode="fixed";
 
 let berries=[];
 let animals=[];
 let trees=[];
+let projectiles=[];
 
 function resize(){
  const r=canvas.getBoundingClientRect();
+
  canvas.width=r.width*devicePixelRatio;
  canvas.height=r.height*devicePixelRatio;
- ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
- W=r.width;H=r.height;
+
+ ctx.setTransform(
+  devicePixelRatio,0,0,
+  devicePixelRatio,0,0
+ );
+
+ W=r.width;
+ H=r.height;
 }
+
 window.addEventListener("resize",resize);
 resize();
 
@@ -138,7 +265,8 @@ function random(a,b){
  return Math.random()*(b-a)+a;
 }
 
-// Create the Garden
+// CREATE THE GARDEN
+
 for(let i=0;i<55;i++){
  trees.push({
   x:random(0,1800),
@@ -165,75 +293,281 @@ for(let i=0;i<8;i++){
 }
 
 function startGame(){
+
  player.name=
  document.getElementById("playerName").value.trim()
  ||"Explorer";
 
  document.getElementById("name").textContent=player.name;
+
  document.getElementById("start").style.display="none";
+
  started=true;
+
  message("Welcome to Eden, "+player.name+"!");
 }
 
-// Keyboard movement
+// KEYBOARD CONTROLS
+
 window.addEventListener("keydown",e=>{
+
  const k=e.key.toLowerCase();
  keys[k]=true;
- if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)){
+
+ if([
+  "arrowup","arrowdown",
+  "arrowleft","arrowright"," "
+ ].includes(k)){
   e.preventDefault();
  }
+
  if(k==="e")interact();
+ if(k==="f")throwObject();
+ if(k===" ")jump();
+ if(k==="x")stopPlayer();
+
+ if(k==="shift")runHeld=true;
+
 });
 
 window.addEventListener("keyup",e=>{
+
  keys[e.key.toLowerCase()]=false;
+
+ if(e.key==="Shift")runHeld=false;
+
 });
 
-// Mobile controls
-document.querySelectorAll(".move").forEach(btn=>{
- const dir=btn.dataset.dir;
- btn.addEventListener("pointerdown",e=>{
-  e.preventDefault();touch[dir]=true;
- });
- ["pointerup","pointercancel","pointerleave"].forEach(event=>{
-  btn.addEventListener(event,()=>{
-   touch[dir]=false;
-  });
+// ANALOGUE JOYSTICK
+
+const joystick=document.getElementById("joystick");
+const joyBase=document.getElementById("joyBase");
+const stick=document.getElementById("stick");
+
+function resetJoystick(){
+
+ joyX=0;
+ joyY=0;
+ joyActive=false;
+ joyPointer=null;
+
+ stick.style.left="50%";
+ stick.style.top="50%";
+
+ joyBase.style.left="50%";
+ joyBase.style.top="50%";
+
+}
+
+joystick.addEventListener("pointerdown",e=>{
+
+ e.preventDefault();
+
+ joyPointer=e.pointerId;
+ joyActive=true;
+
+ joystick.setPointerCapture(e.pointerId);
+
+ const rect=joystick.getBoundingClientRect();
+
+ if(joystickMode==="dynamic"){
+
+  let x=e.clientX-rect.left;
+  let y=e.clientY-rect.top;
+
+  x=Math.max(55,Math.min(rect.width-55,x));
+  y=Math.max(55,Math.min(rect.height-55,y));
+
+  joyBase.style.left=x+"px";
+  joyBase.style.top=y+"px";
+ }
+
+ moveJoystick(e);
+
+});
+
+function moveJoystick(e){
+
+ if(!joyActive||e.pointerId!==joyPointer)return;
+
+ const rect=joyBase.getBoundingClientRect();
+
+ let dx=e.clientX-(rect.left+rect.width/2);
+ let dy=e.clientY-(rect.top+rect.height/2);
+
+ const max=31;
+ const length=Math.hypot(dx,dy);
+
+ if(length>max){
+  dx=dx/length*max;
+  dy=dy/length*max;
+ }
+
+ joyX=dx/max;
+ joyY=dy/max;
+
+ stick.style.left="calc(50% + "+dx+"px)";
+ stick.style.top="calc(50% + "+dy+"px)";
+}
+
+joystick.addEventListener("pointermove",moveJoystick);
+
+joystick.addEventListener("pointerup",e=>{
+ if(e.pointerId===joyPointer)resetJoystick();
+});
+
+joystick.addEventListener("pointercancel",resetJoystick);
+
+// FIXED / DYNAMIC SWITCH
+
+document.getElementById("modeBtn").onclick=()=>{
+
+ joystickMode=
+ joystickMode==="fixed"?"dynamic":"fixed";
+
+ document.getElementById("modeBtn").textContent=
+ joystickMode==="fixed"?"🔄 FIXED":"🔄 DYNAMIC";
+
+ resetJoystick();
+
+ message("Joystick: "+joystickMode);
+
+};
+
+// RUN
+
+const runBtn=document.getElementById("runBtn");
+
+runBtn.addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ runHeld=true;
+});
+
+["pointerup","pointercancel","pointerleave"].forEach(event=>{
+ runBtn.addEventListener(event,()=>{
+  runHeld=false;
  });
 });
+
+// STOP
+
+function stopPlayer(){
+
+ joyX=0;
+ joyY=0;
+
+ runHeld=false;
+
+ keys={};
+
+ resetJoystick();
+
+ message("Movement stopped.");
+}
+
+document.getElementById("stopBtn").onclick=stopPlayer;
+
+// JUMP
+
+function jump(){
+
+ if(!started||player.jump>0)return;
+
+ player.jump=25;
+
+ message("Jump!");
+
+}
+
+document.getElementById("jumpBtn").onclick=jump;
+
+// THROW
+
+function throwObject(){
+
+ if(!started)return;
+
+ projectiles.push({
+
+  x:player.x,
+  y:player.y,
+  dx:player.facingX*7,
+  dy:player.facingY*7,
+  life:35
+
+ });
+
+ message("You threw a small stone!");
+
+}
+
+document.getElementById("throwBtn").onclick=throwObject;
+
+// PICK / INTERACT
+
+document.getElementById("interactBtn").onclick=interact;
 
 function message(text){
+
  const el=document.getElementById("message");
+
  el.textContent=text;
  el.style.display="block";
+
  clearTimeout(message.timer);
+
  message.timer=setTimeout(()=>{
   el.style.display="none";
  },2200);
+
 }
 
-// Player movement
+// PLAYER MOVEMENT
+
 function update(){
+
  if(!started)return;
 
- let dx=0,dy=0;
+ let dx=joyX;
+ let dy=joyY;
 
- if(keys["w"]||keys["arrowup"]||touch.up)dy--;
- if(keys["s"]||keys["arrowdown"]||touch.down)dy++;
- if(keys["a"]||keys["arrowleft"]||touch.left)dx--;
- if(keys["d"]||keys["arrowright"]||touch.right)dx++;
+ if(keys["w"]||keys["arrowup"])dy-=1;
+ if(keys["s"]||keys["arrowdown"])dy+=1;
+ if(keys["a"]||keys["arrowleft"])dx-=1;
+ if(keys["d"]||keys["arrowright"])dx+=1;
 
- if(dx||dy){
-  let length=Math.hypot(dx,dy);
-  player.x+=dx/length*player.speed;
-  player.y+=dy/length*player.speed;
-  energy=Math.max(0,energy-0.008);
+ const length=Math.hypot(dx,dy);
+
+ if(length>1){
+  dx/=length;
+  dy/=length;
+ }
+
+ if(length>0.08){
+
+  player.facingX=dx;
+  player.facingY=dy;
+
+  let speed=runHeld?player.speed*1.8:player.speed;
+
+  player.x+=dx*speed;
+  player.y+=dy*speed;
+
+  energy=Math.max(0,energy-(runHeld?0.025:0.008));
+
+ }
+
+ if(player.jump>0){
+  player.jump--;
  }
 
  player.x=Math.max(20,Math.min(1780,player.x));
  player.y=Math.max(20,Math.min(1280,player.y));
 
+ // ANIMALS
+
  animals.forEach(a=>{
+
   a.x+=a.dx;
   a.y+=a.dy;
 
@@ -244,25 +578,44 @@ function update(){
 
   if(a.x<30||a.x>1770)a.dx*=-1;
   if(a.y<30||a.y>1270)a.dy*=-1;
+
  });
 
+ // THROWN OBJECTS
+
+ projectiles.forEach(p=>{
+  p.x+=p.dx;
+  p.y+=p.dy;
+  p.life--;
+ });
+
+ projectiles=projectiles.filter(p=>p.life>0);
+
+ // TIME
+
  minute++;
+
  if(minute>=1440){
-  minute=0;day++;
+  minute=0;
+  day++;
  }
 
  document.getElementById("clock").textContent=
- "Day "+day+" | "+String(Math.floor(minute/60)).padStart(2,"0")
+ "Day "+day+" | "+
+ String(Math.floor(minute/60)).padStart(2,"0")
  +":"+String(minute%60).padStart(2,"0");
 
  document.getElementById("energy").textContent=Math.floor(energy);
  document.getElementById("health").textContent=health;
  document.getElementById("food").textContent=food;
  document.getElementById("coins").textContent=coins;
+
 }
 
-// Draw the world
+// DRAW THE WORLD
+
 function draw(){
+
  ctx.clearRect(0,0,W,H);
 
  let camX=player.x-W/2;
@@ -271,123 +624,208 @@ function draw(){
  ctx.save();
  ctx.translate(-camX,-camY);
 
- // Grass
+ // GRASS
+
  ctx.fillStyle="#77a85c";
  ctx.fillRect(0,0,1800,1300);
 
- // River
+ // RIVER
+
  ctx.fillStyle="#55a9bd";
+
  ctx.beginPath();
+
  ctx.moveTo(0,800);
  ctx.quadraticCurveTo(500,650,900,820);
  ctx.quadraticCurveTo(1300,1000,1800,750);
  ctx.lineTo(1800,880);
  ctx.quadraticCurveTo(1300,1130,900,920);
  ctx.quadraticCurveTo(500,780,0,920);
+
  ctx.fill();
 
- // Grass details
+ // GRASS DETAILS
+
  for(let i=0;i<100;i++){
+
   ctx.fillStyle="#699b50";
   ctx.fillRect((i*173)%1800,(i*97)%1300,3,3);
+
  }
 
- // Trees
+ // TREES
+
  trees.forEach(t=>{
+
   ctx.fillStyle="#70462b";
   ctx.fillRect(t.x-5,t.y,t.size/3,t.size);
 
   ctx.fillStyle="#276b36";
+
   ctx.beginPath();
   ctx.arc(t.x,t.y,t.size,0,Math.PI*2);
   ctx.fill();
 
   ctx.fillStyle="#438c46";
+
   ctx.beginPath();
   ctx.arc(t.x-8,t.y-7,t.size*.55,0,Math.PI*2);
   ctx.fill();
+
  });
 
- // Berry bushes
+ // BERRIES
+
  berries.forEach(b=>{
+
   if(b.collected)return;
+
   ctx.fillStyle="#276b36";
+
   ctx.beginPath();
   ctx.arc(b.x,b.y,15,0,Math.PI*2);
   ctx.fill();
 
   ctx.fillStyle="#c92850";
+
   ctx.beginPath();
   ctx.arc(b.x-5,b.y-4,4,0,Math.PI*2);
   ctx.arc(b.x+5,b.y+3,4,0,Math.PI*2);
   ctx.fill();
+
  });
 
- // Animals
+ // ANIMALS
+
  animals.forEach(a=>{
   ctx.font="27px Arial";
   ctx.fillText("🦌",a.x,a.y);
  });
 
- // Player
+ // THROWN OBJECTS
+
+ projectiles.forEach(p=>{
+
+  ctx.fillStyle="#59442e";
+
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,5,0,Math.PI*2);
+  ctx.fill();
+
+ });
+
+ // PLAYER SHADOW
+
  ctx.fillStyle="#17351e";
+
  ctx.beginPath();
- ctx.ellipse(player.x,player.y+13,13,6,0,0,Math.PI*2);
+
+ ctx.ellipse(
+  player.x,player.y+13,
+  13,6,0,0,Math.PI*2
+ );
+
  ctx.fill();
+
+ // PLAYER JUMP VISUAL
+
+ let jumpHeight=
+ player.jump>0?Math.sin(player.jump/25*Math.PI)*35:0;
 
  ctx.font="30px Arial";
  ctx.textAlign="center";
- ctx.fillText("🧑",player.x,player.y+8);
+
+ ctx.fillText(
+  "🧑",
+  player.x,
+  player.y+8-jumpHeight
+ );
+
+ // PLAYER NAME
 
  ctx.fillStyle="white";
  ctx.font="12px Arial";
- ctx.fillText(player.name,player.x,player.y-23);
 
- // Day/night lighting
+ ctx.fillText(
+  player.name,
+  player.x,
+  player.y-23-jumpHeight
+ );
+
+ // DAY / NIGHT
+
  let hour=minute/60;
- let darkness=hour<6||hour>19?0.35:
- hour<8?0.15:hour>17?0.15:0;
+
+ let darkness=
+ hour<6||hour>19?0.35:
+ hour<8?0.15:
+ hour>17?0.15:0;
 
  if(darkness){
+
   ctx.fillStyle="rgba(8,20,45,"+darkness+")";
   ctx.fillRect(camX,camY,W,H);
+
  }
 
  ctx.restore();
+
 }
 
+// INTERACTION
+
 function interact(){
+
  if(!started)return;
 
  let nearest=null;
  let distance=45;
 
  berries.forEach(b=>{
+
   if(b.collected)return;
-  let d=Math.hypot(player.x-b.x,player.y-b.y);
+
+  let d=Math.hypot(
+   player.x-b.x,
+   player.y-b.y
+  );
+
   if(d<distance){
-   distance=d;nearest=b;
+   distance=d;
+   nearest=b;
   }
+
  });
 
  if(nearest){
+
   nearest.collected=true;
   food+=1;
+
   message("You collected wild berries! 🍎");
+
   return;
+
  }
 
  message("Explore Eden and find something nearby.");
+
 }
 
-// Game loop
+// GAME LOOP
+
 function loop(){
+
  update();
  draw();
+
  requestAnimationFrame(loop);
+
 }
+
 loop();
 
 </script>
+
 </body>
 </html>
