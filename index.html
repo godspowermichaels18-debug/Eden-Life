@@ -3,141 +3,391 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eden Life</title>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#102b20;color:white;
+ font-family:Arial,sans-serif;overflow:hidden;
 }
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #102b20;
-  color: white;
-  text-align: center;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
+#top{
+ height:65px;background:#173b2a;
+ display:flex;align-items:center;
+ justify-content:space-around;
+ gap:5px;padding:5px;font-size:12px;
 }
-
-.container {
-  max-width: 440px;
-  width: 100%;
-  padding: 30px 20px;
-  background: #1b4430;
-  border-radius: 20px;
-  box-shadow: 0 10px 35px #0006;
+#game{
+ display:block;width:100%;
+ height:calc(100dvh - 155px);
+ background:#74a85c;
 }
-
-h1 {
-  color: #d7f5b0;
-  font-size: 38px;
+#bottom{
+ height:90px;background:#173b2a;
+ display:flex;align-items:center;
+ justify-content:space-around;
 }
-
-.subtitle {
-  color: #d0e6d5;
-  line-height: 1.6;
+button{
+ background:#a6d96a;color:#17351e;
+ border:0;border-radius:9px;
+ padding:12px;font-weight:bold;
 }
-
-.garden {
-  font-size: 65px;
-  margin: 25px 0;
+#controls{
+ display:flex;gap:8px;align-items:center;
 }
-
-button {
-  background: #a6d96a;
-  color: #17351e;
-  border: none;
-  padding: 14px 25px;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  width: 100%;
+.move{
+ width:52px;height:45px;font-size:20px;
+ touch-action:none;
 }
-
-#status {
-  margin-top: 22px;
-  padding: 14px;
-  background: #102b20;
-  border-radius: 10px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
+#start{
+ position:fixed;inset:0;background:#102b20;
+ display:flex;align-items:center;
+ justify-content:center;z-index:5;
 }
-
-footer {
-  margin-top: 25px;
-  font-size: 12px;
-  color: #b9d3bd;
+.panel{
+ width:90%;max-width:380px;
+ background:#1b4430;padding:25px;
+ border-radius:18px;text-align:center;
+}
+input{
+ width:100%;padding:13px;
+ margin:12px 0;border-radius:8px;
+ border:0;font-size:16px;
+}
+#message{
+ position:fixed;top:75px;left:50%;
+ transform:translateX(-50%);
+ background:#173b2a;padding:10px 15px;
+ border-radius:10px;display:none;
+ z-index:2;
 }
 </style>
 </head>
 
 <body>
 
-<div class="container">
-
-  <div class="garden">🌳 🐎 🌟 🐪</div>
-
-  <h1>Eden Life</h1>
-
-  <p class="subtitle">
-    Explore the biblical world.<br>
-    Discover ancient journeys.<br>
-    Live the stories.
-  </p>
-
-  <button onclick="testConnection()">
-    Test Online Connection
-  </button>
-
-  <div id="status">
-    Waiting to connect to Eden's server...
-  </div>
-
-  <footer>
-    EDEN LIFE SIMULATOR<br>
-    A world of biblical exploration
-  </footer>
-
+<div id="start">
+ <div class="panel">
+  <div style="font-size:55px">🌳 🦌 🌴</div>
+  <h1 style="color:#d7f5b0">EDEN LIFE</h1>
+  <p>Welcome to the Garden of Eden.</p>
+  <p>Create your first character.</p>
+  <input id="playerName"
+   maxlength="18" placeholder="Enter character name">
+  <button onclick="startGame()">ENTER EDEN</button>
+ </div>
 </div>
 
-<script type="module">
-import { Client } from
-"https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm";
+<div id="top">
+ <span id="name">Explorer</span>
+ <span>❤️ <b id="health">100</b></span>
+ <span>⚡ <b id="energy">100</b></span>
+ <span>🍎 <b id="food">0</b></span>
+ <span>🪙 <b id="coins">0</b></span>
+ <span id="clock">Day 1</span>
+</div>
 
-const client = new Client();
+<canvas id="game"></canvas>
 
-client
-  .setEndpoint("https://fra.cloud.appwrite.io/v1")
-  .setProject("6b0c8a13000258d6959b");
+<div id="message"></div>
 
-window.testConnection = async function() {
-  const status = document.getElementById("status");
+<div id="bottom">
+ <div id="controls">
+  <button class="move" data-dir="up">▲</button>
+  <button class="move" data-dir="left">◀</button>
+  <button class="move" data-dir="down">▼</button>
+  <button class="move" data-dir="right">▶</button>
+ </div>
+ <button onclick="interact()">INTERACT</button>
+</div>
 
-  status.textContent = "Connecting to Appwrite...";
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
 
-  try {
-    await client.ping();
-
-    status.textContent =
-      "ONLINE: Eden Life is connected to Appwrite! 🌳";
-
-    status.style.color = "#a6f58a";
-
-  } catch (error) {
-    status.textContent =
-      "Connection failed: " + error.message;
-
-    status.style.color = "#ff9999";
-  }
+let W=0,H=0;
+let started=false;
+let player={
+ x:400,y:300,speed:3,
+ name:"Explorer"
 };
-</script>
 
+let health=100,energy=100;
+let food=0,coins=0;
+let day=1,minute=8*60;
+
+let keys={};
+let touch={};
+
+let berries=[];
+let animals=[];
+let trees=[];
+
+function resize(){
+ const r=canvas.getBoundingClientRect();
+ canvas.width=r.width*devicePixelRatio;
+ canvas.height=r.height*devicePixelRatio;
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ W=r.width;H=r.height;
+}
+window.addEventListener("resize",resize);
+resize();
+
+function random(a,b){
+ return Math.random()*(b-a)+a;
+}
+
+// Create the Garden
+for(let i=0;i<55;i++){
+ trees.push({
+  x:random(0,1800),
+  y:random(0,1300),
+  size:random(22,38)
+ });
+}
+
+for(let i=0;i<15;i++){
+ berries.push({
+  x:random(100,1700),
+  y:random(100,1200),
+  collected:false
+ });
+}
+
+for(let i=0;i<8;i++){
+ animals.push({
+  x:random(100,1700),
+  y:random(100,1200),
+  dx:random(-0.5,0.5),
+  dy:random(-0.5,0.5)
+ });
+}
+
+function startGame(){
+ player.name=
+ document.getElementById("playerName").value.trim()
+ ||"Explorer";
+
+ document.getElementById("name").textContent=player.name;
+ document.getElementById("start").style.display="none";
+ started=true;
+ message("Welcome to Eden, "+player.name+"!");
+}
+
+// Keyboard movement
+window.addEventListener("keydown",e=>{
+ const k=e.key.toLowerCase();
+ keys[k]=true;
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)){
+  e.preventDefault();
+ }
+ if(k==="e")interact();
+});
+
+window.addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+// Mobile controls
+document.querySelectorAll(".move").forEach(btn=>{
+ const dir=btn.dataset.dir;
+ btn.addEventListener("pointerdown",e=>{
+  e.preventDefault();touch[dir]=true;
+ });
+ ["pointerup","pointercancel","pointerleave"].forEach(event=>{
+  btn.addEventListener(event,()=>{
+   touch[dir]=false;
+  });
+ });
+});
+
+function message(text){
+ const el=document.getElementById("message");
+ el.textContent=text;
+ el.style.display="block";
+ clearTimeout(message.timer);
+ message.timer=setTimeout(()=>{
+  el.style.display="none";
+ },2200);
+}
+
+// Player movement
+function update(){
+ if(!started)return;
+
+ let dx=0,dy=0;
+
+ if(keys["w"]||keys["arrowup"]||touch.up)dy--;
+ if(keys["s"]||keys["arrowdown"]||touch.down)dy++;
+ if(keys["a"]||keys["arrowleft"]||touch.left)dx--;
+ if(keys["d"]||keys["arrowright"]||touch.right)dx++;
+
+ if(dx||dy){
+  let length=Math.hypot(dx,dy);
+  player.x+=dx/length*player.speed;
+  player.y+=dy/length*player.speed;
+  energy=Math.max(0,energy-0.008);
+ }
+
+ player.x=Math.max(20,Math.min(1780,player.x));
+ player.y=Math.max(20,Math.min(1280,player.y));
+
+ animals.forEach(a=>{
+  a.x+=a.dx;
+  a.y+=a.dy;
+
+  if(Math.random()<0.01){
+   a.dx=random(-0.5,0.5);
+   a.dy=random(-0.5,0.5);
+  }
+
+  if(a.x<30||a.x>1770)a.dx*=-1;
+  if(a.y<30||a.y>1270)a.dy*=-1;
+ });
+
+ minute++;
+ if(minute>=1440){
+  minute=0;day++;
+ }
+
+ document.getElementById("clock").textContent=
+ "Day "+day+" | "+String(Math.floor(minute/60)).padStart(2,"0")
+ +":"+String(minute%60).padStart(2,"0");
+
+ document.getElementById("energy").textContent=Math.floor(energy);
+ document.getElementById("health").textContent=health;
+ document.getElementById("food").textContent=food;
+ document.getElementById("coins").textContent=coins;
+}
+
+// Draw the world
+function draw(){
+ ctx.clearRect(0,0,W,H);
+
+ let camX=player.x-W/2;
+ let camY=player.y-H/2;
+
+ ctx.save();
+ ctx.translate(-camX,-camY);
+
+ // Grass
+ ctx.fillStyle="#77a85c";
+ ctx.fillRect(0,0,1800,1300);
+
+ // River
+ ctx.fillStyle="#55a9bd";
+ ctx.beginPath();
+ ctx.moveTo(0,800);
+ ctx.quadraticCurveTo(500,650,900,820);
+ ctx.quadraticCurveTo(1300,1000,1800,750);
+ ctx.lineTo(1800,880);
+ ctx.quadraticCurveTo(1300,1130,900,920);
+ ctx.quadraticCurveTo(500,780,0,920);
+ ctx.fill();
+
+ // Grass details
+ for(let i=0;i<100;i++){
+  ctx.fillStyle="#699b50";
+  ctx.fillRect((i*173)%1800,(i*97)%1300,3,3);
+ }
+
+ // Trees
+ trees.forEach(t=>{
+  ctx.fillStyle="#70462b";
+  ctx.fillRect(t.x-5,t.y,t.size/3,t.size);
+
+  ctx.fillStyle="#276b36";
+  ctx.beginPath();
+  ctx.arc(t.x,t.y,t.size,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#438c46";
+  ctx.beginPath();
+  ctx.arc(t.x-8,t.y-7,t.size*.55,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ // Berry bushes
+ berries.forEach(b=>{
+  if(b.collected)return;
+  ctx.fillStyle="#276b36";
+  ctx.beginPath();
+  ctx.arc(b.x,b.y,15,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#c92850";
+  ctx.beginPath();
+  ctx.arc(b.x-5,b.y-4,4,0,Math.PI*2);
+  ctx.arc(b.x+5,b.y+3,4,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ // Animals
+ animals.forEach(a=>{
+  ctx.font="27px Arial";
+  ctx.fillText("🦌",a.x,a.y);
+ });
+
+ // Player
+ ctx.fillStyle="#17351e";
+ ctx.beginPath();
+ ctx.ellipse(player.x,player.y+13,13,6,0,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.font="30px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("🧑",player.x,player.y+8);
+
+ ctx.fillStyle="white";
+ ctx.font="12px Arial";
+ ctx.fillText(player.name,player.x,player.y-23);
+
+ // Day/night lighting
+ let hour=minute/60;
+ let darkness=hour<6||hour>19?0.35:
+ hour<8?0.15:hour>17?0.15:0;
+
+ if(darkness){
+  ctx.fillStyle="rgba(8,20,45,"+darkness+")";
+  ctx.fillRect(camX,camY,W,H);
+ }
+
+ ctx.restore();
+}
+
+function interact(){
+ if(!started)return;
+
+ let nearest=null;
+ let distance=45;
+
+ berries.forEach(b=>{
+  if(b.collected)return;
+  let d=Math.hypot(player.x-b.x,player.y-b.y);
+  if(d<distance){
+   distance=d;nearest=b;
+  }
+ });
+
+ if(nearest){
+  nearest.collected=true;
+  food+=1;
+  message("You collected wild berries! 🍎");
+  return;
+ }
+
+ message("Explore Eden and find something nearby.");
+}
+
+// Game loop
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+loop();
+
+</script>
 </body>
 </html>
-
