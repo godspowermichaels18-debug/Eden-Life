@@ -9,6 +9,32 @@
 @media(max-width:650px){#help{top:65px;right:12px;max-width:170px}#settings{right:12px;bottom:12px;max-width:180px;padding:8px}#bottom{bottom:12px;left:12px;right:12px}.controls{grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px}.control{border-radius:14px}#status{max-width:145px;font-size:11px}.pill{padding:7px 9px;font-size:12px}}
 @media(orientation:landscape) and (max-height:500px){#bottom{bottom:10px;left:auto;right:16px;flex-direction:column;align-items:flex-end;gap:8px}.controls{grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px 46px}.control{font-size:20px}#status{margin:0;max-width:220px}#settings{bottom:12px;left:12px;right:auto}}
 #account{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(4,10,7,.82);backdrop-filter:blur(12px);padding:18px}#account .card{width:min(440px,100%);max-height:90vh;overflow:auto;background:#14241b;border:1px solid #6c8a70;border-radius:20px;padding:22px;box-shadow:0 20px 60px #0008}#account input,#account button{width:100%;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #526c59;background:#20352a;color:white;font:inherit}#account button.primary{background:#6b965d;border-color:#6b965d;font-weight:700}#account small{color:#c0cfc3}#accountMsg{font-size:13px;color:#f4d6a0;margin-top:8px}#accountOpen{position:absolute;right:14px;top:65px;z-index:8;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px}#accountClose{background:transparent!important}#wallet{position:absolute;top:65px;left:14px;z-index:8;font-weight:bold} </style>
+
+<style id="orientation-support">
+:root{--safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
+#top{top:calc(12px + var(--safe-top));left:calc(12px + var(--safe-left));max-width:calc(100vw - 120px)}
+#accountOpen{top:calc(65px + var(--safe-top));right:calc(12px + var(--safe-right))}
+#bottom{bottom:calc(14px + var(--safe-bottom));left:calc(12px + var(--safe-left));right:calc(12px + var(--safe-right))}
+#settings{bottom:calc(14px + var(--safe-bottom));right:calc(12px + var(--safe-right))}
+#avatarBtn{bottom:calc(150px + var(--safe-bottom));left:calc(12px + var(--safe-left))}
+#avatarPanel{bottom:calc(14px + var(--safe-bottom))!important;left:calc(12px + var(--safe-left))!important;max-height:55vh;overflow:auto}
+@media (orientation:landscape){
+  #bottom{left:auto;right:calc(12px + var(--safe-right));bottom:50%;transform:translateY(50%);width:auto;flex-direction:column;align-items:flex-end;gap:10px}
+  .controls{grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:5px}
+  #status{margin:0;max-width:180px}
+  #settings{left:calc(12px + var(--safe-left));right:auto;bottom:calc(12px + var(--safe-bottom));max-width:180px}
+  #avatarBtn{bottom:calc(90px + var(--safe-bottom))}
+  #help{top:calc(62px + var(--safe-top));right:calc(12px + var(--safe-right));max-width:min(200px,32vw)}
+  #wallet{top:calc(65px + var(--safe-top));left:calc(12px + var(--safe-left))}
+}
+@media (orientation:portrait){
+  #bottom{flex-direction:row;align-items:flex-end}
+  #status{max-width:min(42vw,190px)}
+  #settings{right:calc(12px + var(--safe-right));bottom:calc(12px + var(--safe-bottom))}
+}
+@media(max-width:420px) and (orientation:portrait){#help{max-width:145px;font-size:11px}#status{max-width:40vw}.controls{grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px 46px}}
+</style>
+
 </head>
 <body>
 <div id="game"></div>
