@@ -15,7 +15,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a17;col
 .pill{font-size:13px}
 #brand{font-weight:800;letter-spacing:.4px}
 #quality{color:#e6d5a1}
-#accountOpen{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(65px + env(safe-area-inset-top));z-index:8;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px}
+#accountOpen{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(65px + env(safe-area-inset-top));z-index:8;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wallet{position:absolute;top:calc(65px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:8;font-weight:bold;display:none}
 #help{position:absolute;right:14px;top:115px;z-index:5;max-width:220px;font-size:12px;line-height:1.4}
 #bottom{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));z-index:5;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
@@ -46,6 +46,8 @@ select{background:#17231e;color:#fff;border:1px solid #53665a;border-radius:8px;
 #account button.primary{background:#6b965d;border-color:#6b965d;font-weight:700}
 #account small{color:#c0cfc3}
 #accountMsg{font-size:13px;color:#f4d6a0;margin-top:8px;overflow-wrap:anywhere}
+#accountSessionBox{font-size:13px;color:#d6e8d8;background:#1a2d22;border:1px solid #486350;border-radius:10px;padding:10px;margin:8px 0;display:none}
+#logoutBtn{background:#382624!important;border-color:#7d524d!important;display:none}
 #accountClose{background:transparent!important}
 @media(max-width:650px){
  #help{top:112px;right:12px;max-width:155px;font-size:11px}
@@ -138,6 +140,7 @@ select{background:#17231e;color:#fff;border:1px solid #53665a;border-radius:8px;
  <div class="card">
   <h2>🌿 Eden Life</h2>
   <p>Enter as a guest or create a permanent account.</p>
+  <div id="accountSessionBox"></div>
   <button class="primary" id="guestBtn">Continue as Guest</button>
   <hr>
   <input id="regName" placeholder="Display name" autocomplete="name">
@@ -146,6 +149,7 @@ select{background:#17231e;color:#fff;border:1px solid #53665a;border-radius:8px;
   <button class="primary" id="registerBtn">Create account</button>
   <button id="loginBtn">Sign in with email</button>
   <button id="googleBtn">Continue with Google</button>
+  <button id="logoutBtn">Sign out</button>
   <small>Permanent accounts are eligible for a one-time 500,000 Biblico welcome bonus after secure server verification. Guest accounts do not receive it.</small>
   <div id="accountMsg" aria-live="polite"></div>
   <button id="accountClose">Return to world</button>
@@ -185,6 +189,8 @@ let lastPointerY = 0;
 let lastMoveStatus = 0;
 const keys = new Set();
 const activePointers = new Map();
+const treeColliders = [];
+const PLAYER_RADIUS = 0.45;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
 function terrainHeight(x,z){
@@ -209,6 +215,7 @@ async function startGame(){
   clock = new THREE.Clock();
   loading.style.display = 'none';
   animate();
+  checkExistingSession();
  }catch(error){
   console.error('Eden Life startup error:',error);
   loadingText.textContent = 'Eden Life could not start.';
@@ -324,66 +331,148 @@ function makeRiver(){
 }
 
 function makePlants(){
- const trunkMat=new THREE.MeshStandardMaterial({color:0x705039,roughness:1});
- const leafMats=[0x315b3d,0x477d48,0x668d4d,0x2d583d].map(
-  color=>new THREE.MeshStandardMaterial({color,roughness:1})
- );
+ treeColliders.length = 0;
 
+ const dummy = new THREE.Object3D();
+ const tempColor = new THREE.Color();
+
+ /* 1. Trees: InstancedMesh for trunks + InstancedMesh for crowns */
+ const treePlacements = [];
  for(let i=0;i<110;i++){
   const x=(Math.random()-.5)*220;
   const z=(Math.random()-.5)*220;
   if(Math.abs(x)<13 && Math.abs(z)<16) continue;
   if(Math.abs(x-(10+Math.sin(z*.025)*16))<14) continue;
 
-  const tree=new THREE.Group();
   const h=2.7+Math.random()*1.5;
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.4,h,7),trunkMat);
-  trunk.position.y=h/2;
-  trunk.castShadow=true;
-  tree.add(trunk);
+  const y=terrainHeight(x,z);
+  const trunkRadius=.34;
+  treePlacements.push({x,y,z,h,trunkRadius});
+  treeColliders.push({x,z,radius:trunkRadius});
+ }
+
+ const trunkGeo = new THREE.CylinderGeometry(.22,.4,1,7);
+ trunkGeo.translate(0,.5,0);
+ const trunkMat = new THREE.MeshStandardMaterial({color:0x705039,roughness:1});
+ const trunksMesh = new THREE.InstancedMesh(trunkGeo,trunkMat,treePlacements.length);
+ trunksMesh.castShadow = true;
+ trunksMesh.receiveShadow = true;
+
+ const crownCount = treePlacements.length * 4;
+ const crownGeo = new THREE.IcosahedronGeometry(1.8,1);
+ const crownMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const crownsMesh = new THREE.InstancedMesh(crownGeo,crownMat,crownCount);
+ crownsMesh.castShadow = true;
+ crownsMesh.receiveShadow = true;
+
+ const leafPalette = [0x315b3d,0x477d48,0x668d4d,0x2d583d];
+ let crownIdx = 0;
+
+ treePlacements.forEach((t,idx)=>{
+  dummy.position.set(t.x,t.y,t.z);
+  dummy.rotation.set(0,0,0);
+  dummy.scale.set(1,t.h,1);
+  dummy.updateMatrix();
+  trunksMesh.setMatrixAt(idx,dummy.matrix);
 
   for(let j=0;j<4;j++){
-   const crown=new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1.8+Math.random()*.55,1),
-    leafMats[Math.floor(Math.random()*leafMats.length)]
+   const radiusScale=(1.8+Math.random()*.55)/1.8*1.15;
+   dummy.position.set(
+    t.x+(Math.random()-.5)*.8,
+    t.y+t.h*.8+j*.65,
+    t.z+(Math.random()-.5)*.8
    );
-   crown.position.set((Math.random()-.5)*.8,h*.8+j*.65,(Math.random()-.5)*.8);
-   crown.scale.set(1.15,1.15,1.15);
-   crown.castShadow=true;
-   tree.add(crown);
+   dummy.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+   dummy.scale.set(radiusScale,radiusScale,radiusScale);
+   dummy.updateMatrix();
+   crownsMesh.setMatrixAt(crownIdx,dummy.matrix);
+
+   tempColor.setHex(leafPalette[Math.floor(Math.random()*leafPalette.length)]);
+   crownsMesh.setColorAt(crownIdx,tempColor);
+   crownIdx++;
   }
-  tree.position.set(x,terrainHeight(x,z),z);
-  scene.add(tree);
- }
+ });
 
- const rockMat=new THREE.MeshStandardMaterial({color:0x817d72,roughness:1});
- for(let i=0;i<55;i++){
-  const x=(Math.random()-.5)*205,z=(Math.random()-.5)*205;
-  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*1.1,0),rockMat);
-  rock.position.set(x,terrainHeight(x,z)+.35,z);
-  rock.rotation.set(Math.random(),Math.random(),Math.random());
-  rock.castShadow=true;
-  scene.add(rock);
- }
+ trunksMesh.instanceMatrix.needsUpdate = true;
+ crownsMesh.instanceMatrix.needsUpdate = true;
+ if(crownsMesh.instanceColor) crownsMesh.instanceColor.needsUpdate = true;
+ scene.add(trunksMesh,crownsMesh);
 
- const grassMats=[0x8caa65,0x779a57,0x9caf71].map(
-  color=>new THREE.MeshStandardMaterial({color,roughness:1})
- );
+ /* 2. Rocks: single InstancedMesh */
+ const rockCount = 55;
+ const rockGeo = new THREE.DodecahedronGeometry(1,0);
+ const rockMat = new THREE.MeshStandardMaterial({color:0x817d72,roughness:1});
+ const rocksMesh = new THREE.InstancedMesh(rockGeo,rockMat,rockCount);
+ rocksMesh.castShadow = true;
+ rocksMesh.receiveShadow = true;
+
+ for(let i=0;i<rockCount;i++){
+  const x=(Math.random()-.5)*205;
+  const z=(Math.random()-.5)*205;
+  const scale=.35+Math.random()*1.1;
+  dummy.position.set(x,terrainHeight(x,z)+.35,z);
+  dummy.rotation.set(Math.random(),Math.random(),Math.random());
+  dummy.scale.set(scale,scale,scale);
+  dummy.updateMatrix();
+  rocksMesh.setMatrixAt(i,dummy.matrix);
+ }
+ rocksMesh.instanceMatrix.needsUpdate = true;
+ scene.add(rocksMesh);
+
+ /* 3. Grass blades: single InstancedMesh */
+ const grassPlacements = [];
+ const grassPalette = [0x8caa65,0x779a57,0x9caf71];
  for(let i=0;i<140;i++){
-  const x=(Math.random()-.5)*200,z=(Math.random()-.5)*200;
+  const x=(Math.random()-.5)*200;
+  const z=(Math.random()-.5)*200;
   if(Math.abs(x)<10 && Math.abs(z)<12) continue;
-  const tuft=new THREE.Group();
+  const baseY = terrainHeight(x,z);
   for(let j=0;j<3;j++){
-   const blade=new THREE.Mesh(
-    new THREE.ConeGeometry(.09,.55+Math.random()*.35,4),
-    grassMats[Math.floor(Math.random()*grassMats.length)]
-   );
-   blade.position.set((Math.random()-.5)*.2,.25,(Math.random()-.5)*.2);
-   blade.rotation.z=(Math.random()-.5)*.5;
-   tuft.add(blade);
+   grassPlacements.push({
+    x:x+(Math.random()-.5)*.2,
+    y:baseY+.25,
+    z:z+(Math.random()-.5)*.2,
+    h:.55+Math.random()*.35,
+    rotZ:(Math.random()-.5)*.5,
+    colorHex:grassPalette[Math.floor(Math.random()*grassPalette.length)]
+   });
   }
-  tuft.position.set(x,terrainHeight(x,z),z);
-  scene.add(tuft);
+ }
+
+ const bladeGeo = new THREE.ConeGeometry(.09,1,4);
+ const bladeMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const grassMesh = new THREE.InstancedMesh(bladeGeo,bladeMat,grassPlacements.length);
+ grassMesh.receiveShadow = true;
+
+ grassPlacements.forEach((g,idx)=>{
+  dummy.position.set(g.x,g.y,g.z);
+  dummy.rotation.set(0,0,g.rotZ);
+  dummy.scale.set(1,g.h,1);
+  dummy.updateMatrix();
+  grassMesh.setMatrixAt(idx,dummy.matrix);
+
+  tempColor.setHex(g.colorHex);
+  grassMesh.setColorAt(idx,tempColor);
+ });
+
+ grassMesh.instanceMatrix.needsUpdate = true;
+ if(grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
+ scene.add(grassMesh);
+}
+
+function resolveTreeCollisions(){
+ for(let i=0;i<treeColliders.length;i++){
+  const c = treeColliders[i];
+  const dx = player.position.x - c.x;
+  const dz = player.position.z - c.z;
+  const minDist = PLAYER_RADIUS + c.radius;
+  const distSq = dx*dx + dz*dz;
+  if(distSq < minDist*minDist){
+   const dist = Math.sqrt(distSq) || 0.0001;
+   const overlap = minDist - dist;
+   player.position.x += (dx / dist) * overlap;
+   player.position.z += (dz / dist) * overlap;
+  }
  }
 }
 
@@ -428,6 +517,7 @@ function makePlayer(){
   player.userData.limbs.push({mesh:leg,phase:side*Math.PI+Math.PI/2,kind:'leg'});
  }
  player.position.set(0,terrainHeight(0,5),5);
+ resolveTreeCollisions();
  scene.add(player);
 }
 
@@ -575,8 +665,14 @@ function setupMovement(){
 }
 
 function setupAvatar(){
- $('avatarBtn').addEventListener('click',()=>{$('avatarPanel').style.display='block'});
- $('avatarClose').addEventListener('click',()=>{$('avatarPanel').style.display='none'});
+ $('avatarBtn').addEventListener('click',()=>{
+  $('avatarPanel').style.display='block';
+  $('avatarBtn').style.display='none';
+ });
+ $('avatarClose').addEventListener('click',()=>{
+  $('avatarPanel').style.display='none';
+  $('avatarBtn').style.display='block';
+ });
 
  for(const [id,key] of [
   ['skinPick','skin'],
@@ -607,7 +703,13 @@ function setQuality(value){
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));
  renderer.shadowMap.enabled=shadowOn && value!=='low';
  const sun=scene.children.find(o=>o.isDirectionalLight);
- if(sun)sun.shadow.mapSize.set(value==='high'?1536:value==='medium'?1024:512);
+ if(sun){
+  sun.shadow.mapSize.set(value==='high'?1536:value==='medium'?1024:512);
+  if(sun.shadow.map){
+   sun.shadow.map.dispose();
+   sun.shadow.map=null;
+  }
+ }
  renderer.setSize(innerWidth,innerHeight);
  $('quality').textContent='3D WORLD · '+value.toUpperCase();
 }
@@ -658,6 +760,9 @@ function animate(){
 
  player.position.x=clamp(player.position.x,-110,110);
  player.position.z=clamp(player.position.z,-110,110);
+ resolveTreeCollisions();
+ player.position.x=clamp(player.position.x,-110,110);
+ player.position.z=clamp(player.position.z,-110,110);
  player.position.y=terrainHeight(player.position.x,player.position.z);
 
  const target=new THREE.Vector3(
@@ -684,9 +789,64 @@ let accountSdk=null;
 
 const accountLayer=$('account');
 const accountMsg=$('accountMsg');
+const accountSessionBox=$('accountSessionBox');
+const walletBox=$('wallet');
+const topBiblico=$('topBiblico');
+const walletValue=$('walletValue');
+const accountOpenBtn=$('accountOpen');
+const logoutBtn=$('logoutBtn');
 
 function accountMessage(message){
  accountMsg.textContent=message;
+}
+
+function formatBiblico(amount){
+ const numeric=Number(amount);
+ if(!Number.isFinite(numeric) || numeric<0)return '0';
+ return Math.floor(numeric).toLocaleString();
+}
+
+function setBiblicoBalance(amount,showWallet=true){
+ const formatted=formatBiblico(amount);
+ topBiblico.textContent=formatted;
+ walletValue.textContent=formatted;
+ walletBox.style.display=showWallet?'block':'none';
+}
+
+function extractBalanceFromUser(user){
+ const prefs=user?.prefs || {};
+ const candidates=[
+  prefs.biblico,
+  prefs.biblicoBalance,
+  prefs.balance,
+  user?.biblico
+ ];
+ for(const val of candidates){
+  if(typeof val==='number' && Number.isFinite(val))return val;
+  if(typeof val==='string' && val.trim()!=='' && Number.isFinite(Number(val)))return Number(val);
+ }
+ return 0;
+}
+
+function renderSessionUi(user){
+ if(!user){
+  accountOpenBtn.textContent='Account / Sign in';
+  accountSessionBox.style.display='none';
+  accountSessionBox.textContent='';
+  logoutBtn.style.display='none';
+  setBiblicoBalance(0,false);
+  return;
+ }
+
+ const isGuest=!user.email;
+ const label=isGuest?'Guest Explorer':(user.name || user.email || 'Account');
+ accountOpenBtn.textContent=isGuest?'Guest Account':label;
+ accountSessionBox.style.display='block';
+ accountSessionBox.textContent=isGuest
+  ? 'Signed in as Guest (temporary session).'
+  : `Signed in as ${user.name || 'Member'}${user.email ? ` (${user.email})` : ''}.`;
+ logoutBtn.style.display='block';
+ setBiblicoBalance(extractBalanceFromUser(user),true);
 }
 
 async function loadAccountSdk(){
@@ -697,6 +857,32 @@ async function loadAccountSdk(){
   .setEndpoint(APPWRITE_ENDPOINT)
   .setProject(APPWRITE_PROJECT);
  accountApi=new accountSdk.Account(accountClient);
+}
+
+async function refreshUserProfile(){
+ if(!accountApi)return null;
+ try{
+  const user=await accountApi.get();
+  renderSessionUi(user);
+  return user;
+ }catch(_){
+  renderSessionUi(null);
+  return null;
+ }
+}
+
+async function checkExistingSession(){
+ try{
+  await loadAccountSdk();
+  const user=await refreshUserProfile();
+  if(user && user.email){
+   await requestWelcomeReward({silentIfNotEligible:true});
+  }
+  accountMessage('');
+ }catch(_){
+  renderSessionUi(null);
+  accountMessage('');
+ }
 }
 
 $('accountOpen').addEventListener('click',()=>{
@@ -711,6 +897,7 @@ $('guestBtn').addEventListener('click',async()=>{
  try{
   await loadAccountSdk();
   await accountApi.createAnonymousSession();
+  await refreshUserProfile();
   accountMessage('Guest session created. Guest progress may be temporary; register to protect it.');
  }catch(error){
   accountMessage(error.message||'Guest session failed.');
@@ -731,6 +918,7 @@ $('registerBtn').addEventListener('click',async()=>{
   await loadAccountSdk();
   await accountApi.create(accountSdk.ID.unique(),email,password,name);
   await accountApi.createEmailPasswordSession(email,password);
+  await refreshUserProfile();
   accountMessage('Account created. Checking welcome bonus eligibility…');
   await requestWelcomeReward();
  }catch(error){
@@ -748,7 +936,11 @@ $('loginBtn').addEventListener('click',async()=>{
   }
   await loadAccountSdk();
   await accountApi.createEmailPasswordSession(email,password);
+  const user=await refreshUserProfile();
   accountMessage('Signed in successfully.');
+  if(user && user.email){
+   await requestWelcomeReward({silentIfNotEligible:true});
+  }
  }catch(error){
   accountMessage(error.message||'Sign-in failed.');
  }
@@ -767,7 +959,19 @@ $('googleBtn').addEventListener('click',async()=>{
  }
 });
 
-async function requestWelcomeReward(){
+$('logoutBtn').addEventListener('click',async()=>{
+ try{
+  await loadAccountSdk();
+  await accountApi.deleteSession('current');
+  renderSessionUi(null);
+  accountMessage('Signed out.');
+ }catch(error){
+  accountMessage(error.message||'Could not sign out.');
+ }
+});
+
+async function requestWelcomeReward(options={}){
+ const {silentIfNotEligible=false}=options;
  try{
   const functions=new accountSdk.Functions(accountClient);
   const result=await functions.createExecution(
@@ -778,14 +982,39 @@ async function requestWelcomeReward(){
    'POST'
   );
 
+  let payload=null;
+  if(result?.responseBody){
+   try{
+    payload=JSON.parse(result.responseBody);
+   }catch(_){
+    payload=null;
+   }
+  }
+
+  const latestUser=await refreshUserProfile();
+  const balanceFromResponse=
+   payload?.biblico ?? payload?.biblicoBalance ?? payload?.balance;
+
+  if(typeof balanceFromResponse==='number' && Number.isFinite(balanceFromResponse)){
+   setBiblicoBalance(balanceFromResponse,true);
+  }else if(latestUser){
+   setBiblicoBalance(extractBalanceFromUser(latestUser),true);
+  }
+
   if(result.status==='completed'){
-   accountMessage('Welcome bonus request completed. The server has processed the request.');
-  }else{
+   if(payload?.message){
+    accountMessage(payload.message);
+   }else if(!silentIfNotEligible){
+    accountMessage('Welcome bonus request completed. The server has processed the request.');
+   }
+  }else if(!silentIfNotEligible){
    accountMessage('Welcome bonus request submitted for server verification.');
   }
  }catch(error){
   console.error('Welcome reward request:',error);
-  accountMessage('Your account was created, but the welcome bonus could not be confirmed. Please try again later.');
+  if(!silentIfNotEligible){
+   accountMessage('Your account was created, but the welcome bonus could not be confirmed. Please try again later.');
+  }
  }
 }
 
