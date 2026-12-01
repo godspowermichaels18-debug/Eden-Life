@@ -190,6 +190,8 @@ let lastMoveStatus = 0;
 const keys = new Set();
 const activePointers = new Map();
 const treeColliders = [];
+const cameraTreeOccluders = [];
+let cameraRaycaster, cameraDirection, desiredCameraPosition;
 const PLAYER_RADIUS = 0.45;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
@@ -230,6 +232,9 @@ function initWorld(){
  scene.fog = new THREE.Fog(0x9bc5d5,65,220);
 
  camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);
+ cameraRaycaster = new THREE.Raycaster();
+ cameraDirection = new THREE.Vector3();
+ desiredCameraPosition = new THREE.Vector3();
  renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.35));
  renderer.setSize(innerWidth,innerHeight);
@@ -332,6 +337,7 @@ function makeRiver(){
 
 function makePlants(){
  treeColliders.length = 0;
+ cameraTreeOccluders.length = 0;
 
  const dummy = new THREE.Object3D();
  const tempColor = new THREE.Color();
@@ -397,6 +403,8 @@ function makePlants(){
  crownsMesh.instanceMatrix.needsUpdate = true;
  if(crownsMesh.instanceColor) crownsMesh.instanceColor.needsUpdate = true;
  scene.add(trunksMesh,crownsMesh);
+ // Keep references so the follow camera can detect trees between it and the player.
+ cameraTreeOccluders.push(trunksMesh,crownsMesh);
 
  /* 2. Rocks: single InstancedMesh */
  const rockCount = 55;
@@ -777,7 +785,21 @@ function animate(){
   Math.cos(cameraYaw)*8
  );
 
- camera.position.copy(target).add(cameraOffset);
+ // Prevent trees from sitting between the player and the third-person camera.
+ // Cast from the player toward the normal camera position and shorten the
+ // camera arm just before the first tree trunk or canopy it would hit.
+ desiredCameraPosition.copy(target).add(cameraOffset);
+ cameraDirection.subVectors(desiredCameraPosition,target).normalize();
+ const wantedCameraDistance=target.distanceTo(desiredCameraPosition);
+ cameraRaycaster.set(target,cameraDirection);
+ cameraRaycaster.near=0.05;
+ cameraRaycaster.far=wantedCameraDistance;
+ const cameraHits=cameraRaycaster.intersectObjects(cameraTreeOccluders,false);
+ let safeCameraDistance=wantedCameraDistance;
+ if(cameraHits.length){
+  safeCameraDistance=Math.max(2.5,cameraHits[0].distance-0.85);
+ }
+ camera.position.copy(target).addScaledVector(cameraDirection,safeCameraDistance);
  camera.lookAt(target);
  renderer.render(scene,camera);
 }
