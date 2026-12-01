@@ -179,6 +179,7 @@ const APPWRITE_PROJECT = '6b0c8a13000258d6959b';
 const REWARD_FUNCTION_ID = '6b0d9326002c4bf99b7c';
 
 let THREE, scene, camera, renderer, player, clock;
+let waterTexture = null;
 let quality = 'medium';
 let shadowOn = true;
 let cameraYaw = 0;
@@ -189,10 +190,9 @@ let lastPointerY = 0;
 let lastMoveStatus = 0;
 const keys = new Set();
 const activePointers = new Map();
-const treeColliders = [];
-const cameraTreeOccluders = [];
-let cameraRaycaster, cameraDirection, desiredCameraPosition;
-const PLAYER_RADIUS = 0.45;
+const obstacleColliders = [];
+const animals = [];
+const PLAYER_RADIUS = 0.5;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
 function terrainHeight(x,z){
@@ -202,6 +202,62 @@ function terrainHeight(x,z){
   + Math.sin(x*.11+z*.07)*.65
   + Math.max(0,Math.abs(x)-58)*.055
   + Math.max(0,Math.abs(z)-58)*.035;
+}
+
+function createProceduralTexture(kind){
+ const canvas = document.createElement('canvas');
+ canvas.width = 256;
+ canvas.height = 256;
+ const ctx = canvas.getContext('2d');
+ const img = ctx.createImageData(256,256);
+ const d = img.data;
+
+ for(let y=0;y<256;y++){
+  for(let x=0;x<256;x++){
+   const idx = (y*256+x)*4;
+   const nx = x / 256;
+   const ny = y / 256;
+   if(kind === 'ground'){
+    const n = Math.sin(nx*25.13)*Math.cos(ny*25.13)*0.35
+     + Math.sin((nx+ny)*50.26)*0.25
+     + ((Math.sin(x*12.9898+y*78.233)*43758.5453)%1);
+    const v = clamp(0.85 + n*0.18, 0.65, 1.15);
+    d[idx]   = clamp(102*v, 0, 255);
+    d[idx+1] = clamp(136*v, 0, 255);
+    d[idx+2] = clamp(78*v,  0, 255);
+    d[idx+3] = 255;
+   }else if(kind === 'bark'){
+    const streak = Math.sin(nx*94.2 + Math.sin(ny*18.8)*3.2)*0.5 + 0.5;
+    const fine = Math.sin(ny*125.6 + nx*25.1)*0.2;
+    const v = 0.72 + streak*0.32 + fine*0.12;
+    d[idx]   = clamp(112*v, 0, 255);
+    d[idx+1] = clamp(82*v,  0, 255);
+    d[idx+2] = clamp(58*v,  0, 255);
+    d[idx+3] = 255;
+   }else{
+    const w1 = Math.sin(nx*37.7 + ny*18.8);
+    const w2 = Math.cos(ny*50.2 - nx*25.1);
+    const shimmer = clamp(0.5 + (w1+w2)*0.25, 0, 1);
+    d[idx]   = clamp(52 + shimmer*95, 0, 255);
+    d[idx+1] = clamp(138 + shimmer*82, 0, 255);
+    d[idx+2] = clamp(168 + shimmer*70, 0, 255);
+    d[idx+3] = 235;
+   }
+  }
+ }
+ ctx.putImageData(img,0,0);
+ const tex = new THREE.CanvasTexture(canvas);
+ tex.wrapS = THREE.RepeatWrapping;
+ tex.wrapT = THREE.RepeatWrapping;
+ tex.colorSpace = THREE.SRGBColorSpace;
+ if(kind === 'ground'){
+  tex.repeat.set(34,34);
+ }else if(kind === 'bark'){
+  tex.repeat.set(2,4);
+ }else{
+  tex.repeat.set(3,28);
+ }
+ return tex;
 }
 
 async function startGame(){
@@ -228,56 +284,79 @@ async function startGame(){
 
 function initWorld(){
  scene = new THREE.Scene();
- scene.background = new THREE.Color(0x9bc5d5);
- scene.fog = new THREE.Fog(0x9bc5d5,65,220);
+ scene.background = new THREE.Color(0x9ac6d8);
+ scene.fog = new THREE.FogExp2(0x9ac6d8, 0.0052);
 
- camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);
- cameraRaycaster = new THREE.Raycaster();
- cameraDirection = new THREE.Vector3();
- desiredCameraPosition = new THREE.Vector3();
- renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+ camera = new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,350);
+ renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.35));
  renderer.setSize(innerWidth,innerHeight);
  renderer.shadowMap.enabled = true;
  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
  renderer.outputColorSpace = THREE.SRGBColorSpace;
  renderer.toneMapping = THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure = 1;
+ renderer.toneMappingExposure = 1.05;
  host.appendChild(renderer.domElement);
 
- scene.add(new THREE.HemisphereLight(0xd8f2ff,0x49603b,2.1));
+ scene.add(new THREE.HemisphereLight(0xdff4ff,0x49623b,2.15));
 
- const sun = new THREE.DirectionalLight(0xfff1d4,3);
+ const sun = new THREE.DirectionalLight(0xfff2d6,3.1);
  sun.position.set(-45,65,35);
  sun.castShadow = true;
  sun.shadow.mapSize.set(1024,1024);
- sun.shadow.camera.left = -70;
- sun.shadow.camera.right = 70;
- sun.shadow.camera.top = 70;
- sun.shadow.camera.bottom = -70;
+ sun.shadow.bias = -0.0005;
+ sun.shadow.camera.left = -75;
+ sun.shadow.camera.right = 75;
+ sun.shadow.camera.top = 75;
+ sun.shadow.camera.bottom = -75;
  scene.add(sun);
  scene.add(sun.target);
 
  makeTerrain();
  makeRiver();
  makePlants();
+ makeAnimals();
  makePlayer();
  makeSkyDetails();
  setQuality('medium');
 }
 
 function makeTerrain(){
- const geo = new THREE.PlaneGeometry(260,260,120,120);
+ const groundTex = createProceduralTexture('ground');
+ const geo = new THREE.PlaneGeometry(260,260,130,130);
  geo.rotateX(-Math.PI/2);
  const pos = geo.attributes.position;
+ const colors = new Float32Array(pos.count * 3);
+ const cLow = new THREE.Color(0x5b7d46);
+ const cMid = new THREE.Color(0x749456);
+ const cHigh = new THREE.Color(0x8e9b7a);
+ const tmp = new THREE.Color();
+
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i), z=pos.getZ(i);
-  pos.setY(i,terrainHeight(x,z));
+  const y=terrainHeight(x,z);
+  pos.setY(i,y);
+  const hNorm = clamp((y + 3) / 11, 0, 1);
+  if(hNorm < 0.55){
+   tmp.copy(cLow).lerp(cMid, hNorm / 0.55);
+  }else{
+   tmp.copy(cMid).lerp(cHigh, (hNorm - 0.55) / 0.45);
+  }
+  colors[i*3] = tmp.r;
+  colors[i*3+1] = tmp.g;
+  colors[i*3+2] = tmp.b;
  }
+ geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
  geo.computeVertexNormals();
+
  const ground = new THREE.Mesh(
   geo,
-  new THREE.MeshStandardMaterial({color:0x64864d,roughness:1})
+  new THREE.MeshStandardMaterial({
+   map: groundTex,
+   vertexColors: true,
+   roughness: 0.94,
+   metalness: 0.02
+  })
  );
  ground.receiveShadow = true;
  scene.add(ground);
@@ -309,6 +388,7 @@ function makeRibbon(points,width,color,options={}){
  geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
   color,
+  map: options.map ?? null,
   roughness:options.roughness ?? 1,
   metalness:options.metalness ?? 0,
   transparent:options.transparent ?? false,
@@ -320,76 +400,76 @@ function makeRibbon(points,width,color,options={}){
 }
 
 function makeRiver(){
+ waterTexture = createProceduralTexture('water');
  const points=[[-4,-120],[8,-80],[23,-45],[15,-10],[4,25],[18,65],[32,120]];
- makeRibbon(points,17,0x9caa78);
- makeRibbon(points,12,0x438da8,{roughness:.24,metalness:.12,transparent:true,opacity:.94});
- const rippleMat=new THREE.MeshBasicMaterial({color:0xc9edf0,transparent:true,opacity:.35});
- for(let i=0;i<24;i++){
-  const z=-95+i*8;
-  const x=10+Math.sin(z*.025)*16;
-  const ripple=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.16),rippleMat);
-  ripple.rotation.x=-Math.PI/2;
-  ripple.position.set(x,terrainHeight(x,z)+.3,z);
-  scene.add(ripple);
- }
- makeRibbon([[-34,-105],[-26,-60],[-18,-20],[-27,40],[-38,110]],3.2,0xb5a17b);
+ makeRibbon(points,17.5,0x8e9d72,{roughness:.96});
+ makeRibbon(points,12.2,0xffffff,{
+  map: waterTexture,
+  roughness: 0.16,
+  metalness: 0.25,
+  transparent: true,
+  opacity: 0.9
+ });
+ makeRibbon([[-34,-105],[-26,-60],[-18,-20],[-27,40],[-38,110]],3.2,0xb5a17b,{roughness:.95});
 }
 
 function makePlants(){
- treeColliders.length = 0;
- cameraTreeOccluders.length = 0;
+ obstacleColliders.length = 0;
 
  const dummy = new THREE.Object3D();
  const tempColor = new THREE.Color();
+ const barkTex = createProceduralTexture('bark');
 
- /* 1. Trees: InstancedMesh for trunks + InstancedMesh for crowns */
+ /* 1. Trees: InstancedMesh for trunks + InstancedMesh for multi-cluster crowns */
  const treePlacements = [];
- for(let i=0;i<110;i++){
+ for(let i=0;i<115;i++){
   const x=(Math.random()-.5)*220;
   const z=(Math.random()-.5)*220;
   if(Math.abs(x)<13 && Math.abs(z)<16) continue;
   if(Math.abs(x-(10+Math.sin(z*.025)*16))<14) continue;
 
-  const h=2.7+Math.random()*1.5;
+  const h=3.1+Math.random()*1.8;
   const y=terrainHeight(x,z);
-  const trunkRadius=.34;
+  const trunkRadius=.38;
   treePlacements.push({x,y,z,h,trunkRadius});
-  treeColliders.push({x,z,radius:trunkRadius});
+  obstacleColliders.push({x,z,radius:trunkRadius,kind:'tree'});
  }
 
- const trunkGeo = new THREE.CylinderGeometry(.22,.4,1,7);
+ const trunkGeo = new THREE.CylinderGeometry(.21,.44,1,9);
  trunkGeo.translate(0,.5,0);
- const trunkMat = new THREE.MeshStandardMaterial({color:0x705039,roughness:1});
+ const trunkMat = new THREE.MeshStandardMaterial({map:barkTex,color:0x8c694d,roughness:0.95});
  const trunksMesh = new THREE.InstancedMesh(trunkGeo,trunkMat,treePlacements.length);
  trunksMesh.castShadow = true;
  trunksMesh.receiveShadow = true;
 
- const crownCount = treePlacements.length * 4;
- const crownGeo = new THREE.IcosahedronGeometry(1.8,1);
- const crownMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const clustersPerTree = 5;
+ const crownCount = treePlacements.length * clustersPerTree;
+ const crownGeo = new THREE.IcosahedronGeometry(1.75,2);
+ const crownMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88,flatShading:false});
  const crownsMesh = new THREE.InstancedMesh(crownGeo,crownMat,crownCount);
  crownsMesh.castShadow = true;
  crownsMesh.receiveShadow = true;
 
- const leafPalette = [0x315b3d,0x477d48,0x668d4d,0x2d583d];
+ const leafPalette = [0x2d583a,0x3f7342,0x588246,0x274e35];
  let crownIdx = 0;
 
  treePlacements.forEach((t,idx)=>{
   dummy.position.set(t.x,t.y,t.z);
-  dummy.rotation.set(0,0,0);
+  dummy.rotation.set(0,Math.random()*Math.PI*2,0);
   dummy.scale.set(1,t.h,1);
   dummy.updateMatrix();
   trunksMesh.setMatrixAt(idx,dummy.matrix);
 
-  for(let j=0;j<4;j++){
-   const radiusScale=(1.8+Math.random()*.55)/1.8*1.15;
+  for(let j=0;j<clustersPerTree;j++){
+   const radiusScale=(1.55+Math.random()*.6)/1.75;
+   const spread = j === 0 ? 0.25 : 1.05;
    dummy.position.set(
-    t.x+(Math.random()-.5)*.8,
-    t.y+t.h*.8+j*.65,
-    t.z+(Math.random()-.5)*.8
+    t.x+(Math.random()-.5)*spread*1.4,
+    t.y+t.h*.76+j*.52,
+    t.z+(Math.random()-.5)*spread*1.4
    );
    dummy.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-   dummy.scale.set(radiusScale,radiusScale,radiusScale);
+   dummy.scale.set(radiusScale*1.25,radiusScale*0.92,radiusScale*1.25);
    dummy.updateMatrix();
    crownsMesh.setMatrixAt(crownIdx,dummy.matrix);
 
@@ -403,13 +483,11 @@ function makePlants(){
  crownsMesh.instanceMatrix.needsUpdate = true;
  if(crownsMesh.instanceColor) crownsMesh.instanceColor.needsUpdate = true;
  scene.add(trunksMesh,crownsMesh);
- // Keep references so the follow camera can detect trees between it and the player.
- cameraTreeOccluders.push(trunksMesh,crownsMesh);
 
- /* 2. Rocks: single InstancedMesh */
+ /* 2. Rocks: single InstancedMesh + solid colliders */
  const rockCount = 55;
- const rockGeo = new THREE.DodecahedronGeometry(1,0);
- const rockMat = new THREE.MeshStandardMaterial({color:0x817d72,roughness:1});
+ const rockGeo = new THREE.DodecahedronGeometry(1,1);
+ const rockMat = new THREE.MeshStandardMaterial({color:0x7e7a70,roughness:0.92,metalness:0.04});
  const rocksMesh = new THREE.InstancedMesh(rockGeo,rockMat,rockCount);
  rocksMesh.castShadow = true;
  rocksMesh.receiveShadow = true;
@@ -417,38 +495,41 @@ function makePlants(){
  for(let i=0;i<rockCount;i++){
   const x=(Math.random()-.5)*205;
   const z=(Math.random()-.5)*205;
-  const scale=.35+Math.random()*1.1;
-  dummy.position.set(x,terrainHeight(x,z)+.35,z);
+  if(Math.hypot(x,z-5)<4.5) continue;
+  const scale=.42+Math.random()*1.15;
+  const y=terrainHeight(x,z)+scale*.28;
+  dummy.position.set(x,y,z);
   dummy.rotation.set(Math.random(),Math.random(),Math.random());
-  dummy.scale.set(scale,scale,scale);
+  dummy.scale.set(scale*1.15,scale*.78,scale);
   dummy.updateMatrix();
   rocksMesh.setMatrixAt(i,dummy.matrix);
+  obstacleColliders.push({x,z,radius:scale*0.92,kind:'rock'});
  }
  rocksMesh.instanceMatrix.needsUpdate = true;
  scene.add(rocksMesh);
 
  /* 3. Grass blades: single InstancedMesh */
  const grassPlacements = [];
- const grassPalette = [0x8caa65,0x779a57,0x9caf71];
- for(let i=0;i<140;i++){
+ const grassPalette = [0x87a860,0x729652,0x99ac6c];
+ for(let i=0;i<160;i++){
   const x=(Math.random()-.5)*200;
   const z=(Math.random()-.5)*200;
   if(Math.abs(x)<10 && Math.abs(z)<12) continue;
   const baseY = terrainHeight(x,z);
   for(let j=0;j<3;j++){
    grassPlacements.push({
-    x:x+(Math.random()-.5)*.2,
+    x:x+(Math.random()-.5)*.22,
     y:baseY+.25,
-    z:z+(Math.random()-.5)*.2,
-    h:.55+Math.random()*.35,
+    z:z+(Math.random()-.5)*.22,
+    h:.55+Math.random()*.38,
     rotZ:(Math.random()-.5)*.5,
     colorHex:grassPalette[Math.floor(Math.random()*grassPalette.length)]
    });
   }
  }
 
- const bladeGeo = new THREE.ConeGeometry(.09,1,4);
- const bladeMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const bladeGeo = new THREE.ConeGeometry(.085,1,4);
+ const bladeMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
  const grassMesh = new THREE.InstancedMesh(bladeGeo,bladeMat,grassPlacements.length);
  grassMesh.receiveShadow = true;
 
@@ -468,9 +549,155 @@ function makePlants(){
  scene.add(grassMesh);
 }
 
-function resolveTreeCollisions(){
- for(let i=0;i<treeColliders.length;i++){
-  const c = treeColliders[i];
+function makeAnimals(){
+ animals.length = 0;
+ const bodyMat = new THREE.MeshStandardMaterial({color:0x8c623f,roughness:0.85});
+ const bellyMat = new THREE.MeshStandardMaterial({color:0xd8c3a5,roughness:0.9});
+ const hoofMat = new THREE.MeshStandardMaterial({color:0x2b241f,roughness:0.95});
+ const wingMat = new THREE.MeshStandardMaterial({color:0xf4f6f7,roughness:0.75});
+
+ for(let i=0;i<7;i++){
+  const animal = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.28,.85,4,8),bodyMat);
+  body.rotation.z = Math.PI/2;
+  body.position.y = 0.78;
+  body.castShadow = true;
+  animal.add(body);
+
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),bellyMat);
+  chest.position.set(.42,0.78,0);
+  animal.add(chest);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,.42,7),bodyMat);
+  neck.position.set(.56,1.05,0);
+  neck.rotation.z = -0.45;
+  neck.castShadow = true;
+  animal.add(neck);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.22),bodyMat);
+  head.position.set(.74,1.24,0);
+  head.castShadow = true;
+  animal.add(head);
+
+  const legs = [];
+  const legCoords = [
+   [.34,0.36,.16],
+   [.34,0.36,-.16],
+   [-.34,0.36,.16],
+   [-.34,0.36,-.16]
+  ];
+  legCoords.forEach(([lx,ly,lz],idx)=>{
+   const leg = new THREE.Mesh(new THREE.CylinderGeometry(.065,.05,.72,6),hoofMat);
+   leg.position.set(lx,ly,lz);
+   leg.castShadow = true;
+   animal.add(leg);
+   legs.push({mesh:leg,phase:idx*Math.PI*0.5});
+  });
+
+  const startX = -32 + i*9;
+  const startZ = -18 + (i%3)*14;
+  animal.position.set(startX,terrainHeight(startX,startZ),startZ);
+  scene.add(animal);
+
+  animals.push({
+   type:'quadruped',
+   mesh:animal,
+   legs,
+   heading:Math.random()*Math.PI*2,
+   speed:1.15 + Math.random()*0.55,
+   stateTimer:1 + Math.random()*3,
+   moving:true
+  });
+ }
+
+ for(let b=0;b<5;b++){
+  const bird = new THREE.Group();
+  const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.12,.55,6),wingMat);
+  fuselage.rotation.x = Math.PI/2;
+  bird.add(fuselage);
+
+  const leftWing = new THREE.Mesh(new THREE.BoxGeometry(.65,.03,.24),wingMat);
+  leftWing.position.set(-.34,0,0);
+  bird.add(leftWing);
+
+  const rightWing = new THREE.Mesh(new THREE.BoxGeometry(.65,.03,.24),wingMat);
+  rightWing.position.set(.34,0,0);
+  bird.add(rightWing);
+
+  const angle = (b/5)*Math.PI*2;
+  bird.position.set(Math.cos(angle)*26, 18 + b*2.2, Math.sin(angle)*26);
+  scene.add(bird);
+
+  animals.push({
+   type:'bird',
+   mesh:bird,
+   leftWing,
+   rightWing,
+   orbitRadius: 22 + b*5,
+   orbitHeight: 17 + b*2.5,
+   orbitSpeed: 0.28 + b*0.04,
+   phase: b*1.3
+  });
+ }
+}
+
+function updateAnimals(dt,elapsed){
+ for(const a of animals){
+  if(a.type === 'quadruped'){
+   a.stateTimer -= dt;
+   if(a.stateTimer <= 0){
+    a.moving = !a.moving;
+    a.stateTimer = a.moving ? (2.2 + Math.random()*3.5) : (1.2 + Math.random()*2.2);
+    a.heading += (Math.random() - 0.5) * 1.8;
+   }
+   if(a.moving){
+    const vx = Math.cos(a.heading) * a.speed * dt;
+    const vz = -Math.sin(a.heading) * a.speed * dt;
+    a.mesh.position.x = clamp(a.mesh.position.x + vx, -95, 95);
+    a.mesh.position.z = clamp(a.mesh.position.z + vz, -95, 95);
+
+    for(const c of obstacleColliders){
+     const dx = a.mesh.position.x - c.x;
+     const dz = a.mesh.position.z - c.z;
+     const minD = c.radius + 0.55;
+     const dSq = dx*dx + dz*dz;
+     if(dSq < minD*minD){
+      const d = Math.sqrt(dSq) || 0.001;
+      a.mesh.position.x += (dx/d)*(minD-d);
+      a.mesh.position.z += (dz/d)*(minD-d);
+      a.heading += Math.PI * 0.65;
+     }
+    }
+
+    a.mesh.rotation.y = a.heading;
+    for(const l of a.legs){
+     l.mesh.rotation.z = Math.sin(elapsed*7 + l.phase) * 0.42;
+    }
+   }else{
+    for(const l of a.legs){
+     l.mesh.rotation.z *= 0.8;
+    }
+   }
+   a.mesh.position.y = terrainHeight(a.mesh.position.x, a.mesh.position.z);
+  }else if(a.type === 'bird'){
+   const ang = elapsed * a.orbitSpeed + a.phase;
+   const x = Math.cos(ang) * a.orbitRadius;
+   const z = Math.sin(ang) * a.orbitRadius;
+   const nextAng = ang + 0.05;
+   const nx = Math.cos(nextAng) * a.orbitRadius;
+   const nz = Math.sin(nextAng) * a.orbitRadius;
+   a.mesh.position.set(x, a.orbitHeight + Math.sin(elapsed*1.6 + a.phase)*1.2, z);
+   a.mesh.rotation.y = Math.atan2(nx - x, nz - z);
+   const flap = Math.sin(elapsed*8 + a.phase) * 0.45;
+   a.leftWing.rotation.z = flap;
+   a.rightWing.rotation.z = -flap;
+  }
+ }
+}
+
+function resolveWorldCollisions(){
+ for(let i=0;i<obstacleColliders.length;i++){
+  const c = obstacleColliders[i];
   const dx = player.position.x - c.x;
   const dz = player.position.z - c.z;
   const minDist = PLAYER_RADIUS + c.radius;
@@ -487,45 +714,78 @@ function resolveTreeCollisions(){
 function makePlayer(){
  player=new THREE.Group();
 
- const skin=new THREE.MeshStandardMaterial({color:0xb9815e,roughness:.8});
- const cloth=new THREE.MeshStandardMaterial({color:0x8eab83,roughness:1});
- const hairMat=new THREE.MeshStandardMaterial({color:0x5b4739,roughness:1});
+ const skin=new THREE.MeshStandardMaterial({color:0xb9815e,roughness:.72,metalness:.02});
+ const cloth=new THREE.MeshStandardMaterial({color:0x8eab83,roughness:.88});
+ const pantsMat=new THREE.MeshStandardMaterial({color:0x3b4954,roughness:.9});
+ const hairMat=new THREE.MeshStandardMaterial({color:0x5b4739,roughness:.82});
  player.userData.styleMaterials={skin,cloth,hairMat};
 
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.9,4,8),cloth);
- torso.position.y=1.55;
+ const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),pantsMat);
+ pelvis.scale.set(1.15,.72,.92);
+ pelvis.position.y=.98;
+ pelvis.castShadow=true;
+ player.add(pelvis);
+
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,6,12),cloth);
+ torso.scale.set(1.12,1,.82);
+ torso.position.y=1.42;
  torso.castShadow=true;
  player.add(torso);
 
- const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),skin);
- head.position.y=2.45;
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.16,10),skin);
+ neck.position.y=1.82;
+ player.add(neck);
+
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,14),skin);
+ head.scale.set(.92,1.12,.98);
+ head.position.y=2.04;
  head.castShadow=true;
  player.add(head);
 
  const hair=new THREE.Mesh(
-  new THREE.SphereGeometry(.31,12,9,0,Math.PI*2,0,Math.PI*.65),
+  new THREE.SphereGeometry(.232,14,12,0,Math.PI*2,0,Math.PI*.62),
   hairMat
  );
- hair.position.y=2.53;
+ hair.scale.set(.94,1.12,1.02);
+ hair.position.set(0,2.07,-0.02);
+ hair.rotation.x=-0.12;
  player.add(hair);
 
  player.userData.limbs=[];
  for(const side of [-1,1]){
-  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.65,3,7),skin);
-  arm.position.set(side*.55,1.52,0);
-  arm.rotation.z=side*.12;
-  arm.castShadow=true;
-  player.add(arm);
-  player.userData.limbs.push({mesh:arm,phase:side*Math.PI,kind:'arm'});
+  const armPivot=new THREE.Group();
+  armPivot.position.set(side*.36,1.66,0);
+  const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.34,4,8),cloth);
+  upperArm.position.y=-0.2;
+  upperArm.castShadow=true;
+  armPivot.add(upperArm);
 
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.65,3,7),hairMat);
-  leg.position.set(side*.23,.55,0);
-  leg.castShadow=true;
-  player.add(leg);
-  player.userData.limbs.push({mesh:leg,phase:side*Math.PI+Math.PI/2,kind:'leg'});
+  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.32,4,8),skin);
+  forearm.position.set(0,-0.52,0.04);
+  forearm.rotation.x=-0.2;
+  forearm.castShadow=true;
+  armPivot.add(forearm);
+
+  player.add(armPivot);
+  player.userData.limbs.push({mesh:armPivot,phase:side*Math.PI,kind:'arm'});
+
+  const legPivot=new THREE.Group();
+  legPivot.position.set(side*.14,0.92,0);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.4,4,8),pantsMat);
+  thigh.position.y=-0.22;
+  thigh.castShadow=true;
+  legPivot.add(thigh);
+
+  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.092,.4,4,8),pantsMat);
+  shin.position.y=-0.58;
+  shin.castShadow=true;
+  legPivot.add(shin);
+
+  player.add(legPivot);
+  player.userData.limbs.push({mesh:legPivot,phase:side*Math.PI+Math.PI/2,kind:'leg'});
  }
  player.position.set(0,terrainHeight(0,5),5);
- resolveTreeCollisions();
+ resolveWorldCollisions();
  scene.add(player);
 }
 
@@ -732,9 +992,17 @@ function resizeWorld(){
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.05);
+ const elapsed=clock.elapsedTime;
  const forward=(keys.has('up')?1:0)-(keys.has('down')?1:0);
  const side=(keys.has('right')?1:0)-(keys.has('left')?1:0);
  const moving=forward!==0||side!==0;
+
+ if(waterTexture){
+  waterTexture.offset.y -= dt * 0.22;
+  waterTexture.offset.x = Math.sin(elapsed * 0.6) * 0.04;
+ }
+
+ updateAnimals(dt,elapsed);
 
  if(moving){
   const direction=new THREE.Vector3(
@@ -747,15 +1015,15 @@ function animate(){
   player.position.addScaledVector(direction,speed*dt);
   player.rotation.y=Math.atan2(direction.x,direction.z);
 
-  const walkTime=clock.elapsedTime*9;
+  const walkTime=elapsed*9;
   for(const limb of player.userData.limbs){
    const swing=Math.sin(walkTime+limb.phase)*.62;
    limb.mesh.rotation.x=swing;
   }
 
-  if(clock.elapsedTime-lastMoveStatus>.4){
+  if(elapsed-lastMoveStatus>.4){
    statusBox.textContent='Walking · Exploring Eden';
-   lastMoveStatus=clock.elapsedTime;
+   lastMoveStatus=elapsed;
   }
  }else{
   for(const limb of player.userData.limbs){
@@ -768,7 +1036,7 @@ function animate(){
 
  player.position.x=clamp(player.position.x,-110,110);
  player.position.z=clamp(player.position.z,-110,110);
- resolveTreeCollisions();
+ resolveWorldCollisions();
  player.position.x=clamp(player.position.x,-110,110);
  player.position.z=clamp(player.position.z,-110,110);
  player.position.y=terrainHeight(player.position.x,player.position.z);
@@ -785,21 +1053,9 @@ function animate(){
   Math.cos(cameraYaw)*8
  );
 
- // Prevent trees from sitting between the player and the third-person camera.
- // Cast from the player toward the normal camera position and shorten the
- // camera arm just before the first tree trunk or canopy it would hit.
- desiredCameraPosition.copy(target).add(cameraOffset);
- cameraDirection.subVectors(desiredCameraPosition,target).normalize();
- const wantedCameraDistance=target.distanceTo(desiredCameraPosition);
- cameraRaycaster.set(target,cameraDirection);
- cameraRaycaster.near=0.05;
- cameraRaycaster.far=wantedCameraDistance;
- const cameraHits=cameraRaycaster.intersectObjects(cameraTreeOccluders,false);
- let safeCameraDistance=wantedCameraDistance;
- if(cameraHits.length){
-  safeCameraDistance=Math.max(2.5,cameraHits[0].distance-0.85);
- }
- camera.position.copy(target).addScaledVector(cameraDirection,safeCameraDistance);
+ camera.position.copy(target).add(cameraOffset);
+ const minCamY = terrainHeight(camera.position.x, camera.position.z) + 0.85;
+ if(camera.position.y < minCamY) camera.position.y = minCamY;
  camera.lookAt(target);
  renderer.render(scene,camera);
 }
