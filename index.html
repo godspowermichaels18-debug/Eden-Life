@@ -1,87 +1,795 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101a17">
 <title>Eden Life — 3D World</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a17;color:#f5f5f2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-#top{position:absolute;left:14px;top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:5}.pill,.panel{background:rgba(12,22,19,.76);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:14px;padding:9px 12px}.pill{font-size:13px}#brand{font-weight:800;letter-spacing:.4px}#quality{color:#e6d5a1}#help{position:absolute;right:14px;top:14px;z-index:5;max-width:220px;font-size:12px;line-height:1.4}#bottom{position:absolute;bottom:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:flex-end;z-index:5;pointer-events:none}.controls{pointer-events:auto;display:grid;grid-template-columns:56px 56px 56px;grid-template-rows:56px 56px 56px;gap:6px;touch-action:none}.control{border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(15,27,23,.62);color:white;font-size:22px;font-weight:700;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}.control:active,.control.active{background:rgba(116,161,102,.8)}#up{grid-column:2;grid-row:1}#left{grid-column:1;grid-row:2}#stop{grid-column:2;grid-row:2;font-size:12px}#right{grid-column:3;grid-row:2}#down{grid-column:2;grid-row:3}#status{pointer-events:auto;margin-left:12px;max-width:270px;font-size:12px}.panel{font-size:13px}#settings{position:absolute;right:16px;bottom:18px;z-index:6;pointer-events:auto;max-width:210px}#settings label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:7px 0}select{background:#17231e;color:#fff;border:1px solid #53665a;border-radius:8px;padding:6px}#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:linear-gradient(#17231c,#263a2b);z-index:20}#loading .box{max-width:420px}#loading h1{font-size:28px;margin:0 0 8px}#loading p{color:#d1d9d0}#error{display:none;color:#ffcf9f;font-size:13px;margin-top:14px}#rotate{display:none}#avatarPanel select{margin-left:8px}#avatarBtn{cursor:pointer}
-@media(max-width:650px){#help{top:65px;right:12px;max-width:170px}#settings{right:12px;bottom:12px;max-width:180px;padding:8px}#bottom{bottom:12px;left:12px;right:12px}.controls{grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px}.control{border-radius:14px}#status{max-width:145px;font-size:11px}.pill{padding:7px 9px;font-size:12px}}
-@media(orientation:landscape) and (max-height:500px){#bottom{bottom:10px;left:auto;right:16px;flex-direction:column;align-items:flex-end;gap:8px}.controls{grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px 46px}.control{font-size:20px}#status{margin:0;max-width:220px}#settings{bottom:12px;left:12px;right:auto}}
-#account{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(4,10,7,.82);backdrop-filter:blur(12px);padding:18px}#account .card{width:min(440px,100%);max-height:90vh;overflow:auto;background:#14241b;border:1px solid #6c8a70;border-radius:20px;padding:22px;box-shadow:0 20px 60px #0008}#account input,#account button{width:100%;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #526c59;background:#20352a;color:white;font:inherit}#account button.primary{background:#6b965d;border-color:#6b965d;font-weight:700}#account small{color:#c0cfc3}#accountMsg{font-size:13px;color:#f4d6a0;margin-top:8px}#accountOpen{position:absolute;right:14px;top:65px;z-index:8;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px}#accountClose{background:transparent!important}#wallet{position:absolute;top:65px;left:14px;z-index:8;font-weight:bold} </style>
-
-<style id="orientation-support">
-:root{--safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
-#top{top:calc(12px + var(--safe-top));left:calc(12px + var(--safe-left));max-width:calc(100vw - 120px)}
-#accountOpen{top:calc(65px + var(--safe-top));right:calc(12px + var(--safe-right))}
-#bottom{bottom:calc(14px + var(--safe-bottom));left:calc(12px + var(--safe-left));right:calc(12px + var(--safe-right))}
-#settings{bottom:calc(14px + var(--safe-bottom));right:calc(12px + var(--safe-right))}
-#avatarBtn{bottom:calc(150px + var(--safe-bottom));left:calc(12px + var(--safe-left))}
-#avatarPanel{bottom:calc(14px + var(--safe-bottom))!important;left:calc(12px + var(--safe-left))!important;max-height:55vh;overflow:auto}
-@media (orientation:landscape){
-  #bottom{left:auto;right:calc(12px + var(--safe-right));bottom:50%;transform:translateY(50%);width:auto;flex-direction:column;align-items:flex-end;gap:10px}
-  .controls{grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:5px}
-  #status{margin:0;max-width:180px}
-  #settings{left:calc(12px + var(--safe-left));right:auto;bottom:calc(12px + var(--safe-bottom));max-width:180px}
-  #avatarBtn{bottom:calc(90px + var(--safe-bottom))}
-  #help{top:calc(62px + var(--safe-top));right:calc(12px + var(--safe-right));max-width:min(200px,32vw)}
-  #wallet{top:calc(65px + var(--safe-top));left:calc(12px + var(--safe-left))}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a17;color:#f5f5f2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:pan-x pan-y}
+#game{position:fixed;inset:0;overflow:hidden}
+#game canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:5;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 110px)}
+.pill,.panel{background:rgba(12,22,19,.78);border:1px solid #ffffff24;backdrop-filter:blur(10px);border-radius:14px;padding:9px 12px}
+.pill{font-size:13px}
+#brand{font-weight:800;letter-spacing:.4px}
+#quality{color:#e6d5a1}
+#accountOpen{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(65px + env(safe-area-inset-top));z-index:8;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px}
+#wallet{position:absolute;top:calc(65px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:8;font-weight:bold;display:none}
+#help{position:absolute;right:14px;top:115px;z-index:5;max-width:220px;font-size:12px;line-height:1.4}
+#bottom{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));z-index:5;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.controls{pointer-events:auto;display:grid;grid-template-columns:56px 56px 56px;grid-template-rows:56px 56px 56px;gap:6px;touch-action:none;user-select:none}
+.control{border:1px solid #ffffff55;border-radius:16px;background:rgba(15,27,23,.78);color:white;font-size:22px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px #0005;padding:0}
+.control:active,.control.active{background:rgba(116,161,102,.9)}
+#up{grid-column:2;grid-row:1}
+#left{grid-column:1;grid-row:2}
+#stop{grid-column:2;grid-row:2;font-size:12px}
+#right{grid-column:3;grid-row:2}
+#down{grid-column:2;grid-row:3}
+#status{pointer-events:auto;margin-left:12px;max-width:270px;font-size:12px}
+#settings{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;pointer-events:auto;max-width:210px;font-size:13px}
+#settings label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:7px 0}
+select{background:#17231e;color:#fff;border:1px solid #53665a;border-radius:8px;padding:6px}
+#avatarBtn{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom));z-index:7;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px}
+#avatarPanel{position:absolute;left:12px;bottom:12px;z-index:7;display:none;max-width:220px;max-height:55vh;overflow:auto;font-size:13px}
+#avatarPanel label{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+#avatarPanel select{margin-left:8px}
+#loading{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:linear-gradient(#17231c,#263a2b)}
+#loading .box{max-width:420px}
+#loading h1{font-size:28px;margin:0 0 8px}
+#loading p{color:#d1d9d0}
+#loadingError{display:none;color:#ffd0a8;font-size:13px;margin-top:14px;overflow-wrap:anywhere}
+#account{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:#040a07d9;backdrop-filter:blur(12px);padding:18px}
+#account .card{width:min(440px,100%);max-height:90vh;overflow:auto;background:#14241b;border:1px solid #6c8a70;border-radius:20px;padding:22px;box-shadow:0 20px 60px #0008}
+#account input,#account button{width:100%;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #526c59;background:#20352a;color:white;font:inherit}
+#account button.primary{background:#6b965d;border-color:#6b965d;font-weight:700}
+#account small{color:#c0cfc3}
+#accountMsg{font-size:13px;color:#f4d6a0;margin-top:8px;overflow-wrap:anywhere}
+#accountClose{background:transparent!important}
+@media(max-width:650px){
+ #help{top:112px;right:12px;max-width:155px;font-size:11px}
+ #bottom{bottom:calc(10px + env(safe-area-inset-bottom))}
+ .controls{grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px}
+ .control{border-radius:14px}
+ #status{max-width:145px;font-size:11px}
+ .pill{padding:7px 9px;font-size:12px}
+ #settings{max-width:175px;padding:8px;font-size:12px}
 }
-@media (orientation:portrait){
-  #bottom{flex-direction:row;align-items:flex-end}
-  #status{max-width:min(42vw,190px)}
-  #settings{right:calc(12px + var(--safe-right));bottom:calc(12px + var(--safe-bottom))}
+@media(orientation:landscape){
+ #bottom{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:50%;transform:translateY(50%);width:auto;flex-direction:column;align-items:flex-end;gap:10px}
+ .controls{grid-template-columns:50px 50px 50px;grid-template-rows:50px 50px 50px}
+ #status{margin:0;max-width:180px}
+ #settings{left:calc(12px + env(safe-area-inset-left));right:auto}
+ #avatarBtn{bottom:calc(90px + env(safe-area-inset-bottom))}
+ #help{top:calc(62px + env(safe-area-inset-top));max-width:min(200px,32vw)}
 }
-@media(max-width:420px) and (orientation:portrait){#help{max-width:145px;font-size:11px}#status{max-width:40vw}.controls{grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px 46px}}
+@media(max-width:420px) and (orientation:portrait){
+ #help{max-width:140px}
+ #status{max-width:40vw}
+ .controls{grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px 46px}
+}
 </style>
-
 </head>
 <body>
 <div id="game"></div>
-<div id="top"><div class="pill" id="brand">🌿 EDEN LIFE</div><div class="pill" id="quality">3D WORLD · PREVIEW</div><div class="pill">Biblico: <strong>0</strong></div></div>
-<button id="accountOpen">Account / Sign in</button><div class="panel" id="wallet" style="display:none">Biblico: <span id="walletValue">0</span></div><div class="panel" id="help">Drag the screen to turn the camera. Use the controls to walk. Eden Life · early 3D environment build.</div>
-<div id="bottom"><div class="controls" aria-label="movement controls"><button class="control" id="up" aria-label="Forward">▲</button><button class="control" id="left" aria-label="Left">◀</button><button class="control" id="stop">STOP</button><button class="control" id="right" aria-label="Right">▶</button><button class="control" id="down" aria-label="Backward">▼</button></div><div class="panel" id="status">Exploring · Garden</div></div>
-<div class="panel" id="settings"><label>Graphics <select id="qualitySelect"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></label><label>Shadows <input id="shadowToggle" type="checkbox" checked></label></div>
-<div class="panel" id="avatarPanel" style="position:absolute;left:14px;bottom:18px;z-index:7;display:none;max-width:220px"><strong>Character style</strong><label style="display:flex;justify-content:space-between;margin-top:8px">Skin <select id="skinPick"><option value="#b9815e">Warm</option><option value="#d5a17b">Light</option><option value="#754b35">Deep</option></select></label><label style="display:flex;justify-content:space-between;margin-top:8px">Clothing <select id="clothPick"><option value="#8eab83">Sage</option><option value="#7e91ad">Blue</option><option value="#b28c55">Sand</option><option value="#8f6b7c">Rose</option></select></label><label style="display:flex;justify-content:space-between;margin-top:8px">Hair <select id="hairPick"><option value="#5b4739">Brown</option><option value="#241d19">Black</option><option value="#a47b4e">Light brown</option></select></label><button id="avatarClose" style="margin-top:9px">Close</button></div><button id="avatarBtn" style="position:absolute;left:14px;bottom:140px;z-index:7;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px">Avatar</button><div id="account"><div class="card"><h2>🌿 Eden Life</h2><p>Enter as a guest or create a permanent account.</p><button class="primary" id="guestBtn">Continue as Guest</button><hr><input id="regName" placeholder="Display name"><input id="regEmail" type="email" placeholder="Email"><input id="regPass" type="password" placeholder="Password (at least 8 characters)"><button class="primary" id="registerBtn">Create account</button><button id="loginBtn">Sign in with email</button><button id="googleBtn">Continue with Google</button><small>Permanent accounts receive a one-time 500,000 Biblico welcome bonus after secure server verification. Guest accounts do not receive it.</small><div id="accountMsg"></div><button id="accountClose">Return to world</button></div></div><div id="loading"><div class="box"><h1>EDEN LIFE</h1><p>Preparing Eden Life terrain and environment…</p><div id="error"></div></div></div>
+
+<div id="top">
+ <div class="pill" id="brand">🌿 EDEN LIFE</div>
+ <div class="pill" id="quality">3D WORLD · LOADING</div>
+ <div class="pill">Biblico: <strong id="topBiblico">0</strong></div>
+</div>
+
+<button id="accountOpen">Account / Sign in</button>
+<div class="panel" id="wallet">Biblico: <span id="walletValue">0</span></div>
+<div class="panel" id="help">Drag the world to turn the camera. Hold the direction buttons to walk. Keyboard: WASD or arrow keys.</div>
+
+<div id="bottom">
+ <div class="controls" aria-label="Movement controls">
+  <button class="control" id="up" aria-label="Walk forward">▲</button>
+  <button class="control" id="left" aria-label="Walk left">◀</button>
+  <button class="control" id="stop">STOP</button>
+  <button class="control" id="right" aria-label="Walk right">▶</button>
+  <button class="control" id="down" aria-label="Walk backward">▼</button>
+ </div>
+ <div class="panel" id="status" aria-live="polite">Ready · Garden</div>
+</div>
+
+<div class="panel" id="settings">
+ <label>Graphics
+  <select id="qualitySelect">
+   <option value="low">Low</option>
+   <option value="medium" selected>Medium</option>
+   <option value="high">High</option>
+  </select>
+ </label>
+ <label>Shadows <input id="shadowToggle" type="checkbox" checked></label>
+</div>
+
+<div class="panel" id="avatarPanel">
+ <strong>Character style</strong>
+ <label>Skin
+  <select id="skinPick">
+   <option value="#b9815e">Warm</option>
+   <option value="#d5a17b">Light</option>
+   <option value="#754b35">Deep</option>
+  </select>
+ </label>
+ <label>Clothing
+  <select id="clothPick">
+   <option value="#8eab83">Sage</option>
+   <option value="#7e91ad">Blue</option>
+   <option value="#b28c55">Sand</option>
+   <option value="#8f6b7c">Rose</option>
+  </select>
+ </label>
+ <label>Hair
+  <select id="hairPick">
+   <option value="#5b4739">Brown</option>
+   <option value="#241d19">Black</option>
+   <option value="#a47b4e">Light brown</option>
+  </select>
+ </label>
+ <button id="avatarClose">Close</button>
+</div>
+<button id="avatarBtn">Avatar</button>
+
+<div id="account">
+ <div class="card">
+  <h2>🌿 Eden Life</h2>
+  <p>Enter as a guest or create a permanent account.</p>
+  <button class="primary" id="guestBtn">Continue as Guest</button>
+  <hr>
+  <input id="regName" placeholder="Display name" autocomplete="name">
+  <input id="regEmail" type="email" placeholder="Email" autocomplete="email">
+  <input id="regPass" type="password" placeholder="Password (at least 8 characters)" autocomplete="new-password">
+  <button class="primary" id="registerBtn">Create account</button>
+  <button id="loginBtn">Sign in with email</button>
+  <button id="googleBtn">Continue with Google</button>
+  <small>Permanent accounts are eligible for a one-time 500,000 Biblico welcome bonus after secure server verification. Guest accounts do not receive it.</small>
+  <div id="accountMsg" aria-live="polite"></div>
+  <button id="accountClose">Return to world</button>
+ </div>
+</div>
+
+<div id="loading">
+ <div class="box">
+  <h1>EDEN LIFE</h1>
+  <p id="loadingText">Preparing Eden Life terrain and environment…</p>
+  <div id="loadingError"></div>
+ </div>
+</div>
+
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const host=document.getElementById('game'),loading=document.getElementById('loading'),errorBox=document.getElementById('error');
-let scene,camera,renderer,player,clock,trees=[],quality='medium',shadowOn=true,angle=0,pitch=.28,drag=false,px=0,py=0;const keys=new Set(),pressed=new Set();
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-try{init();loading.style.display='none';animate()}catch(e){errorBox.style.display='block';errorBox.textContent='The 3D engine could not start. Check your internet connection and reload. '+e.message;}
-function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc5d5);scene.fog=new THREE.Fog(0x9bc5d5,65,220);clock=new THREE.Clock();camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.appendChild(renderer.domElement);
-const hemi=new THREE.HemisphereLight(0xd8f2ff,0x49603b,2.1);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff1d4,3);sun.position.set(-45,65,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);scene.add(sun.target);
-makeTerrain();makeRiver();makePlants();makePlayer();makeSkyDetails();setupInput();setupAvatar();setQuality('medium');window.addEventListener('resize',resize);}
-function terrainHeight(x,z){return Math.sin(x*.055)*2.2+Math.cos(z*.045)*1.8+Math.sin((x+z)*.025)*3.1+Math.sin(x*.11+z*.07)*.65+Math.max(0,Math.abs(x)-58)*.055+Math.max(0,Math.abs(z)-58)*.035;}
-function makeTerrain(){const geo=new THREE.PlaneGeometry(260,260,160,160);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,terrainHeight(x,z));}geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0x64864d,roughness:1});const ground=new THREE.Mesh(geo,mat);ground.receiveShadow=true;scene.add(ground);}
-function makeRibbon(points,width,color,materialOptions={}){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])));const segments=220,verts=[],indices=[];for(let i=0;i<=segments;i++){const t=i/segments,pt=curve.getPoint(t),tangent=curve.getTangent(t);const perp=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();for(const side of [-1,1]){const x=pt.x+perp.x*width*.5*side,z=pt.z+perp.z*width*.5*side;verts.push(x,terrainHeight(x,z)+.12,z);}}for(let i=0;i<segments;i++){let a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:materialOptions.roughness??1,metalness:materialOptions.metalness??0,transparent:materialOptions.transparent??false,opacity:materialOptions.opacity??1,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);return m;}
-function makeRiver(){const pts=[[-4,-120],[8,-80],[23,-45],[15,-10],[4,25],[18,65],[32,120]];makeRibbon(pts,17,0x9caa78);makeRibbon(pts,12,0x438da8,{roughness:.24,metalness:.12,transparent:true,opacity:.94});const rippleMat=new THREE.MeshBasicMaterial({color:0xc9edf0,transparent:true,opacity:.35});for(let i=0;i<32;i++){const z=-100+i*6.3,x=10+Math.sin(z*.025)*16;const r=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.16),rippleMat);r.rotation.x=-Math.PI/2;r.position.set(x,.35,z);scene.add(r);}makeRibbon([[-34,-105],[-26,-60],[-18,-20],[-27,40],[-38,110]],3.2,0xb5a17b);}
-function makePlants(){const trunkMat=new THREE.MeshStandardMaterial({color:0x705039,roughness:1}),leafMats=[0x315b3d,0x477d48,0x668d4d,0x2d583d].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));for(let i=0;i<135;i++){let x=(Math.random()-.5)*220,z=(Math.random()-.5)*220;if(Math.abs(x)<13&&Math.abs(z)<16)continue;if(Math.abs(x-(10+Math.sin(z*.025)*16))<14)continue;const tree=new THREE.Group();const h=2.7+Math.random()*1.5;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.4,h,8),trunkMat);trunk.position.y=h/2;trunk.castShadow=true;tree.add(trunk);for(let j=0;j<4;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8+Math.random()*.55,1),leafMats[Math.floor(Math.random()*leafMats.length)]);crown.position.set((Math.random()-.5)*.8,h*.8+j*.65,(Math.random()-.5)*.8);crown.scale.set(1.15,1.15,1.15);crown.castShadow=true;tree.add(crown)}tree.position.set(x,terrainHeight(x,z),z);scene.add(tree);trees.push(tree)}const rockMat=new THREE.MeshStandardMaterial({color:0x817d72,roughness:1});for(let i=0;i<70;i++){const x=(Math.random()-.5)*205,z=(Math.random()-.5)*205;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*1.1,0),rockMat);rock.position.set(x,terrainHeight(x,z)+.4,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock);}const grassMat=[0x8caa65,0x779a57,0x9caf71].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));for(let i=0;i<180;i++){const x=(Math.random()-.5)*200,z=(Math.random()-.5)*200;if(Math.abs(x)<10&&Math.abs(z)<12)continue;const tuft=new THREE.Group();for(let j=0;j<3;j++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.09,.55+Math.random()*.35,4),grassMat[Math.floor(Math.random()*grassMat.length)]);blade.position.set((Math.random()-.5)*.2,.25,(Math.random()-.5)*.2);blade.rotation.z=(Math.random()-.5)*.5;tuft.add(blade);}tuft.position.set(x,terrainHeight(x,z),z);scene.add(tuft);}}
-function makePlayer(){player=new THREE.Group();const skin=new THREE.MeshStandardMaterial({color:0xb9815e,roughness:.8}),cloth=new THREE.MeshStandardMaterial({color:0x8eab83,roughness:1}),dark=new THREE.MeshStandardMaterial({color:0x5b4739,roughness:1});player.userData.styleMaterials={skin,cloth,dark};const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.9,4,8),cloth);torso.position.y=1.55;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),skin);head.position.y=2.45;head.castShadow=true;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.31,12,9,0,Math.PI*2,0,Math.PI*.65),dark);hair.position.y=2.53;player.add(hair);player.userData.limbs=[];for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.65,3,7),skin);arm.position.set(side*.55,1.52,0);arm.rotation.z=side*.12;arm.castShadow=true;player.add(arm);player.userData.limbs.push({mesh:arm,phase:side*Math.PI});const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.65,3,7),dark);leg.position.set(side*.23,.55,0);leg.castShadow=true;player.add(leg);player.userData.limbs.push({mesh:leg,phase:side*Math.PI+Math.PI/2})}player.position.set(0,terrainHeight(0,5),5);scene.add(player);}
-function makeSkyDetails(){const sunBall=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0xffedbb}));sunBall.position.set(-75,95,-95);scene.add(sunBall);for(let i=0;i<18;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.4+Math.random(),10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));puff.position.set(j*2,Math.random()*1.2,Math.random()*2);cloud.add(puff)}cloud.position.set((Math.random()-.5)*190,40+Math.random()*35,(Math.random()-.5)*190);scene.add(cloud)}}
-function setupInput(){const btns={up:[0,1],down:[0,-1],left:[-1,0],right:[1,0]};for(const [id,v] of Object.entries(btns)){const el=document.getElementById(id);const down=e=>{e.preventDefault();keys.add(id);el.classList.add('active');try{el.setPointerCapture(e.pointerId)}catch{}};const up=e=>{e.preventDefault();keys.delete(id);el.classList.remove('active')};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)}document.getElementById('stop').addEventListener('pointerdown',e=>{e.preventDefault();keys.clear();document.querySelectorAll('.control').forEach(b=>b.classList.remove('active'))});window.addEventListener('keydown',e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key]){e.preventDefault();keys.add(map[e.key])}});window.addEventListener('keyup',e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key])keys.delete(map[e.key])});const c=renderer.domElement;c.addEventListener('pointerdown',e=>{if(e.target.closest?.('.control'))return;drag=true;px=e.clientX;py=e.clientY;c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(!drag)return;angle-=(e.clientX-px)*.005;pitch=clamp(pitch+(e.clientY-py)*.003,-.05,.85);px=e.clientX;py=e.clientY});c.addEventListener('pointerup',()=>drag=false);c.addEventListener('pointercancel',()=>drag=false);document.getElementById('qualitySelect').addEventListener('change',e=>setQuality(e.target.value));document.getElementById('shadowToggle').addEventListener('change',e=>{shadowOn=e.target.checked;renderer.shadowMap.enabled=shadowOn;scene.traverse(o=>{if(o.isDirectionalLight)o.castShadow=shadowOn})});}
+'use strict';
 
-function setupAvatar(){const panel=document.getElementById('avatarPanel'),btn=document.getElementById('avatarBtn');btn.addEventListener('click',()=>panel.style.display='block');document.getElementById('avatarClose').addEventListener('click',()=>panel.style.display='none');for(const [id,key] of [['skinPick','skin'],['clothPick','cloth'],['hairPick','dark']]){document.getElementById(id).addEventListener('change',e=>{const mat=player.userData.styleMaterials[key];if(mat)mat.color.set(e.target.value);});}}
-function setQuality(q){quality=q;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?1:q==='medium'?1.35:1.8));renderer.shadowMap.enabled=shadowOn&&q!=='low';const light=scene.children.find(o=>o.isDirectionalLight);if(light)light.shadow.mapSize.set(q==='high'?2048:q==='medium'?1024:512);renderer.setSize(innerWidth,innerHeight);document.getElementById('quality').textContent='3D WORLD · '+q.toUpperCase();}
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const forward=(keys.has('down')?1:0)-(keys.has('up')?1:0),side=(keys.has('right')?1:0)-(keys.has('left')?1:0);if(forward||side){for(const limb of player.userData.limbs)limb.mesh.rotation.x=Math.sin(clock.elapsedTime*8+limb.phase)*.55;const dir=new THREE.Vector3(Math.sin(angle)*forward+Math.cos(angle)*side,0,Math.cos(angle)*forward-Math.sin(angle)*side).normalize();player.position.addScaledVector(dir,dt*4.1);player.position.y=terrainHeight(player.position.x,player.position.z);player.rotation.y=Math.atan2(dir.x,dir.z)}else{for(const limb of player.userData.limbs)limb.mesh.rotation.x*=.82}player.position.x=clamp(player.position.x,-110,110);player.position.z=clamp(player.position.z,-110,110);player.position.y=terrainHeight(player.position.x,player.position.z);const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const camOffset=new THREE.Vector3(Math.sin(angle)*8,3.2+pitch*3,Math.cos(angle)*8);camera.position.copy(target).add(camOffset);camera.lookAt(target);renderer.render(scene,camera);}
+const $ = id => document.getElementById(id);
+const host = $('game');
+const loading = $('loading');
+const loadingText = $('loadingText');
+const loadingError = $('loadingError');
+const statusBox = $('status');
 
-// Appwrite account foundation. Reward issuance must be validated by a trusted Function.
-const APPWRITE_ENDPOINT='https://fra.cloud.appwrite.io/v1';
-const APPWRITE_PROJECT='6b0c8a13000258d6959b';
-const REWARD_FUNCTION_ID='SET_YOUR_BIBLICO_REWARD_FUNCTION_ID';
-let accountClient, accountApi, accountSdk;
-const accountLayer=document.getElementById('account'), accountMsg=document.getElementById('accountMsg');
-function accountMessage(m){accountMsg.textContent=m;}
-document.getElementById('accountOpen').onclick=()=>accountLayer.style.display='flex';
-document.getElementById('accountClose').onclick=()=>accountLayer.style.display='none';
-document.getElementById('guestBtn').onclick=async()=>{try{await loadAccountSdk();await accountApi.createAnonymousSession();accountMessage('Guest session created. Guest progress may be temporary; register to protect it.');}catch(e){accountMessage(e.message||'Guest session failed.');}};
-document.getElementById('registerBtn').onclick=async()=>{try{await loadAccountSdk();const name=document.getElementById('regName').value.trim(),email=document.getElementById('regEmail').value.trim(),password=document.getElementById('regPass').value;if(!name||!email||password.length<8){accountMessage('Enter a display name, valid email and password of at least 8 characters.');return;}await accountApi.create(accountSdk.ID.unique(),email,password,name);await accountApi.createEmailPasswordSession(email,password);accountMessage('Account created and signed in. Welcome bonus is pending secure server verification.');await requestWelcomeReward();}catch(e){accountMessage(e.message||'Registration failed.');}};
-document.getElementById('loginBtn').onclick=async()=>{try{await loadAccountSdk();const email=document.getElementById('regEmail').value.trim(),password=document.getElementById('regPass').value;await accountApi.createEmailPasswordSession(email,password);accountMessage('Signed in successfully.');}catch(e){accountMessage(e.message||'Sign-in failed.');}};
-document.getElementById('googleBtn').onclick=async()=>{try{await loadAccountSdk();await accountApi.createOAuth2Session('google',location.href,location.href);}catch(e){accountMessage(e.message||'Google sign-in could not start. OAuth configuration may be required.');}};
-async function loadAccountSdk(){if(accountApi)return;accountSdk=await import('https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm');accountClient=new accountSdk.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT);accountApi=new accountSdk.Account(accountClient);}
-async function requestWelcomeReward(){if(REWARD_FUNCTION_ID.startsWith('SET_')){accountMessage('Registered and signed in. The 500,000 Biblico reward will be enabled after the secure server Function is configured.');return;}try{const functions=new accountSdk.Functions(accountClient);const result=await functions.createExecution(REWARD_FUNCTION_ID,JSON.stringify({action:'claimWelcomeBonus'}),false,'/','POST');if(result.status==='completed')accountMessage('Reward request completed. Refresh wallet after server verification.');else accountMessage('Reward request submitted for secure verification.');}catch(e){accountMessage('Account created. Welcome bonus verification is not yet configured.');}}
+const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT = '6b0c8a13000258d6959b';
+const REWARD_FUNCTION_ID = '6b0d9326002c4bf99b7c';
 
+let THREE, scene, camera, renderer, player, clock;
+let quality = 'medium';
+let shadowOn = true;
+let cameraYaw = 0;
+let cameraPitch = 0.25;
+let dragging = false;
+let lastPointerX = 0;
+let lastPointerY = 0;
+let lastMoveStatus = 0;
+const keys = new Set();
+const activePointers = new Map();
+const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+
+function terrainHeight(x,z){
+ return Math.sin(x*.055)*2.2
+  + Math.cos(z*.045)*1.8
+  + Math.sin((x+z)*.025)*3.1
+  + Math.sin(x*.11+z*.07)*.65
+  + Math.max(0,Math.abs(x)-58)*.055
+  + Math.max(0,Math.abs(z)-58)*.035;
+}
+
+async function startGame(){
+ try{
+  loadingText.textContent = 'Loading the 3D world…';
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  initWorld();
+  setupMovement();
+  setupAvatar();
+  setupSettings();
+  resizeWorld();
+  window.addEventListener('resize',resizeWorld);
+  clock = new THREE.Clock();
+  loading.style.display = 'none';
+  animate();
+ }catch(error){
+  console.error('Eden Life startup error:',error);
+  loadingText.textContent = 'Eden Life could not start.';
+  loadingError.style.display = 'block';
+  loadingError.textContent = 'Check your internet connection, then reload. Details: ' + (error?.message || error);
+ }
+}
+
+function initWorld(){
+ scene = new THREE.Scene();
+ scene.background = new THREE.Color(0x9bc5d5);
+ scene.fog = new THREE.Fog(0x9bc5d5,65,220);
+
+ camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);
+ renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.35));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled = true;
+ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace = THREE.SRGBColorSpace;
+ renderer.toneMapping = THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure = 1;
+ host.appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xd8f2ff,0x49603b,2.1));
+
+ const sun = new THREE.DirectionalLight(0xfff1d4,3);
+ sun.position.set(-45,65,35);
+ sun.castShadow = true;
+ sun.shadow.mapSize.set(1024,1024);
+ sun.shadow.camera.left = -70;
+ sun.shadow.camera.right = 70;
+ sun.shadow.camera.top = 70;
+ sun.shadow.camera.bottom = -70;
+ scene.add(sun);
+ scene.add(sun.target);
+
+ makeTerrain();
+ makeRiver();
+ makePlants();
+ makePlayer();
+ makeSkyDetails();
+ setQuality('medium');
+}
+
+function makeTerrain(){
+ const geo = new THREE.PlaneGeometry(260,260,120,120);
+ geo.rotateX(-Math.PI/2);
+ const pos = geo.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i), z=pos.getZ(i);
+  pos.setY(i,terrainHeight(x,z));
+ }
+ geo.computeVertexNormals();
+ const ground = new THREE.Mesh(
+  geo,
+  new THREE.MeshStandardMaterial({color:0x64864d,roughness:1})
+ );
+ ground.receiveShadow = true;
+ scene.add(ground);
+}
+
+function makeRibbon(points,width,color,options={}){
+ const curve = new THREE.CatmullRomCurve3(
+  points.map(p=>new THREE.Vector3(p[0],0,p[1]))
+ );
+ const segments=180, verts=[], indices=[];
+ for(let i=0;i<=segments;i++){
+  const t=i/segments;
+  const pt=curve.getPoint(t);
+  const tangent=curve.getTangent(t);
+  const perp=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+  for(const side of [-1,1]){
+   const x=pt.x+perp.x*width*.5*side;
+   const z=pt.z+perp.z*width*.5*side;
+   verts.push(x,terrainHeight(x,z)+.13,z);
+  }
+ }
+ for(let i=0;i<segments;i++){
+  const a=i*2,b=a+1,c=a+2,d=a+3;
+  indices.push(a,c,b,b,c,d);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ geo.setIndex(indices);
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+  color,
+  roughness:options.roughness ?? 1,
+  metalness:options.metalness ?? 0,
+  transparent:options.transparent ?? false,
+  opacity:options.opacity ?? 1,
+  side:THREE.DoubleSide
+ }));
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+}
+
+function makeRiver(){
+ const points=[[-4,-120],[8,-80],[23,-45],[15,-10],[4,25],[18,65],[32,120]];
+ makeRibbon(points,17,0x9caa78);
+ makeRibbon(points,12,0x438da8,{roughness:.24,metalness:.12,transparent:true,opacity:.94});
+ const rippleMat=new THREE.MeshBasicMaterial({color:0xc9edf0,transparent:true,opacity:.35});
+ for(let i=0;i<24;i++){
+  const z=-95+i*8;
+  const x=10+Math.sin(z*.025)*16;
+  const ripple=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.16),rippleMat);
+  ripple.rotation.x=-Math.PI/2;
+  ripple.position.set(x,terrainHeight(x,z)+.3,z);
+  scene.add(ripple);
+ }
+ makeRibbon([[-34,-105],[-26,-60],[-18,-20],[-27,40],[-38,110]],3.2,0xb5a17b);
+}
+
+function makePlants(){
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x705039,roughness:1});
+ const leafMats=[0x315b3d,0x477d48,0x668d4d,0x2d583d].map(
+  color=>new THREE.MeshStandardMaterial({color,roughness:1})
+ );
+
+ for(let i=0;i<110;i++){
+  const x=(Math.random()-.5)*220;
+  const z=(Math.random()-.5)*220;
+  if(Math.abs(x)<13 && Math.abs(z)<16) continue;
+  if(Math.abs(x-(10+Math.sin(z*.025)*16))<14) continue;
+
+  const tree=new THREE.Group();
+  const h=2.7+Math.random()*1.5;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.4,h,7),trunkMat);
+  trunk.position.y=h/2;
+  trunk.castShadow=true;
+  tree.add(trunk);
+
+  for(let j=0;j<4;j++){
+   const crown=new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.8+Math.random()*.55,1),
+    leafMats[Math.floor(Math.random()*leafMats.length)]
+   );
+   crown.position.set((Math.random()-.5)*.8,h*.8+j*.65,(Math.random()-.5)*.8);
+   crown.scale.set(1.15,1.15,1.15);
+   crown.castShadow=true;
+   tree.add(crown);
+  }
+  tree.position.set(x,terrainHeight(x,z),z);
+  scene.add(tree);
+ }
+
+ const rockMat=new THREE.MeshStandardMaterial({color:0x817d72,roughness:1});
+ for(let i=0;i<55;i++){
+  const x=(Math.random()-.5)*205,z=(Math.random()-.5)*205;
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*1.1,0),rockMat);
+  rock.position.set(x,terrainHeight(x,z)+.35,z);
+  rock.rotation.set(Math.random(),Math.random(),Math.random());
+  rock.castShadow=true;
+  scene.add(rock);
+ }
+
+ const grassMats=[0x8caa65,0x779a57,0x9caf71].map(
+  color=>new THREE.MeshStandardMaterial({color,roughness:1})
+ );
+ for(let i=0;i<140;i++){
+  const x=(Math.random()-.5)*200,z=(Math.random()-.5)*200;
+  if(Math.abs(x)<10 && Math.abs(z)<12) continue;
+  const tuft=new THREE.Group();
+  for(let j=0;j<3;j++){
+   const blade=new THREE.Mesh(
+    new THREE.ConeGeometry(.09,.55+Math.random()*.35,4),
+    grassMats[Math.floor(Math.random()*grassMats.length)]
+   );
+   blade.position.set((Math.random()-.5)*.2,.25,(Math.random()-.5)*.2);
+   blade.rotation.z=(Math.random()-.5)*.5;
+   tuft.add(blade);
+  }
+  tuft.position.set(x,terrainHeight(x,z),z);
+  scene.add(tuft);
+ }
+}
+
+function makePlayer(){
+ player=new THREE.Group();
+
+ const skin=new THREE.MeshStandardMaterial({color:0xb9815e,roughness:.8});
+ const cloth=new THREE.MeshStandardMaterial({color:0x8eab83,roughness:1});
+ const hairMat=new THREE.MeshStandardMaterial({color:0x5b4739,roughness:1});
+ player.userData.styleMaterials={skin,cloth,hairMat};
+
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.9,4,8),cloth);
+ torso.position.y=1.55;
+ torso.castShadow=true;
+ player.add(torso);
+
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),skin);
+ head.position.y=2.45;
+ head.castShadow=true;
+ player.add(head);
+
+ const hair=new THREE.Mesh(
+  new THREE.SphereGeometry(.31,12,9,0,Math.PI*2,0,Math.PI*.65),
+  hairMat
+ );
+ hair.position.y=2.53;
+ player.add(hair);
+
+ player.userData.limbs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.65,3,7),skin);
+  arm.position.set(side*.55,1.52,0);
+  arm.rotation.z=side*.12;
+  arm.castShadow=true;
+  player.add(arm);
+  player.userData.limbs.push({mesh:arm,phase:side*Math.PI,kind:'arm'});
+
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.65,3,7),hairMat);
+  leg.position.set(side*.23,.55,0);
+  leg.castShadow=true;
+  player.add(leg);
+  player.userData.limbs.push({mesh:leg,phase:side*Math.PI+Math.PI/2,kind:'leg'});
+ }
+ player.position.set(0,terrainHeight(0,5),5);
+ scene.add(player);
+}
+
+function makeSkyDetails(){
+ const sunBall=new THREE.Mesh(
+  new THREE.SphereGeometry(5,16,12),
+  new THREE.MeshBasicMaterial({color:0xffedbb})
+ );
+ sunBall.position.set(-75,95,-95);
+ scene.add(sunBall);
+
+ for(let i=0;i<12;i++){
+  const cloud=new THREE.Group();
+  for(let j=0;j<4;j++){
+   const puff=new THREE.Mesh(
+    new THREE.SphereGeometry(2.4+Math.random(),9,7),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6})
+   );
+   puff.position.set(j*2,Math.random()*1.2,Math.random()*2);
+   cloud.add(puff);
+  }
+  cloud.position.set((Math.random()-.5)*190,40+Math.random()*35,(Math.random()-.5)*190);
+  scene.add(cloud);
+ }
+}
+
+/* MOVEMENT: pointer, touch-capable browsers, and keyboard controls */
+function setMovingButton(id,isDown){
+ const button=$(id);
+ if(isDown){
+  keys.add(id);
+  button?.classList.add('active');
+ }else{
+  keys.delete(id);
+  button?.classList.remove('active');
+ }
+}
+
+function releaseAllMovement(){
+ for(const id of ['up','down','left','right']) setMovingButton(id,false);
+ activePointers.clear();
+}
+
+function setupMovement(){
+ const directions=['up','down','left','right'];
+
+ for(const id of directions){
+  const button=$(id);
+
+  button.addEventListener('contextmenu',e=>e.preventDefault());
+
+  button.addEventListener('pointerdown',e=>{
+   e.preventDefault();
+   e.stopPropagation();
+   activePointers.set(e.pointerId,id);
+   setMovingButton(id,true);
+   try{button.setPointerCapture(e.pointerId)}catch(_){}
+   statusBox.textContent='Walking · '+id.toUpperCase();
+  });
+
+  button.addEventListener('pointerup',e=>{
+   e.preventDefault();
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
+  });
+
+  button.addEventListener('pointercancel',e=>{
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
+  });
+
+  button.addEventListener('lostpointercapture',e=>{
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
+  });
+ }
+
+ window.addEventListener('pointerup',e=>{
+  const id=activePointers.get(e.pointerId);
+  if(id){
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
+  }
+ });
+
+ window.addEventListener('pointercancel',e=>{
+  const id=activePointers.get(e.pointerId);
+  if(id){
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
+  }
+ });
+
+ $('stop').addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  releaseAllMovement();
+  statusBox.textContent='Stopped · Garden';
+ });
+
+ const keyMap={
+  ArrowUp:'up',w:'up',W:'up',
+  ArrowDown:'down',s:'down',S:'down',
+  ArrowLeft:'left',a:'left',A:'left',
+  ArrowRight:'right',d:'right',D:'right'
+ };
+
+ window.addEventListener('keydown',e=>{
+  const id=keyMap[e.key];
+  if(!id)return;
+  e.preventDefault();
+  setMovingButton(id,true);
+ });
+
+ window.addEventListener('keyup',e=>{
+  const id=keyMap[e.key];
+  if(id)setMovingButton(id,false);
+ });
+
+ window.addEventListener('blur',releaseAllMovement);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)releaseAllMovement();
+ });
+
+ const canvas=renderer.domElement;
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.target.closest?.('.control'))return;
+  dragging=true;
+  lastPointerX=e.clientX;
+  lastPointerY=e.clientY;
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastPointerX;
+  const dy=e.clientY-lastPointerY;
+  cameraYaw-=dx*.005;
+  cameraPitch=clamp(cameraPitch+dy*.003,-.05,.85);
+  lastPointerX=e.clientX;
+  lastPointerY=e.clientY;
+ });
+ const stopDrag=()=>{dragging=false};
+ canvas.addEventListener('pointerup',stopDrag);
+ canvas.addEventListener('pointercancel',stopDrag);
+ window.addEventListener('pointerup',stopDrag);
+}
+
+function setupAvatar(){
+ $('avatarBtn').addEventListener('click',()=>{$('avatarPanel').style.display='block'});
+ $('avatarClose').addEventListener('click',()=>{$('avatarPanel').style.display='none'});
+
+ for(const [id,key] of [
+  ['skinPick','skin'],
+  ['clothPick','cloth'],
+  ['hairPick','hairMat']
+ ]){
+  $(id).addEventListener('change',e=>{
+   const material=player.userData.styleMaterials[key];
+   if(material)material.color.set(e.target.value);
+  });
+ }
+}
+
+function setupSettings(){
+ $('qualitySelect').addEventListener('change',e=>setQuality(e.target.value));
+ $('shadowToggle').addEventListener('change',e=>{
+  shadowOn=e.target.checked;
+  renderer.shadowMap.enabled=shadowOn && quality!=='low';
+  scene.traverse(object=>{
+   if(object.isDirectionalLight)object.castShadow=shadowOn;
+  });
+ });
+}
+
+function setQuality(value){
+ quality=value;
+ const ratio=value==='low'?1:value==='medium'?1.25:1.5;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));
+ renderer.shadowMap.enabled=shadowOn && value!=='low';
+ const sun=scene.children.find(o=>o.isDirectionalLight);
+ if(sun)sun.shadow.mapSize.set(value==='high'?1536:value==='medium'?1024:512);
+ renderer.setSize(innerWidth,innerHeight);
+ $('quality').textContent='3D WORLD · '+value.toUpperCase();
+}
+
+function resizeWorld(){
+ if(!camera||!renderer)return;
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ const forward=(keys.has('up')?1:0)-(keys.has('down')?1:0);
+ const side=(keys.has('right')?1:0)-(keys.has('left')?1:0);
+ const moving=forward!==0||side!==0;
+
+ if(moving){
+  const direction=new THREE.Vector3(
+   -Math.sin(cameraYaw)*forward+Math.cos(cameraYaw)*side,
+   0,
+   -Math.cos(cameraYaw)*forward-Math.sin(cameraYaw)*side
+  ).normalize();
+
+  const speed=4.2;
+  player.position.addScaledVector(direction,speed*dt);
+  player.rotation.y=Math.atan2(direction.x,direction.z);
+
+  const walkTime=clock.elapsedTime*9;
+  for(const limb of player.userData.limbs){
+   const swing=Math.sin(walkTime+limb.phase)*.62;
+   limb.mesh.rotation.x=swing;
+  }
+
+  if(clock.elapsedTime-lastMoveStatus>.4){
+   statusBox.textContent='Walking · Exploring Eden';
+   lastMoveStatus=clock.elapsedTime;
+  }
+ }else{
+  for(const limb of player.userData.limbs){
+   limb.mesh.rotation.x*=.78;
+  }
+  if(statusBox.textContent.startsWith('Walking')){
+   statusBox.textContent='Exploring · Garden';
+  }
+ }
+
+ player.position.x=clamp(player.position.x,-110,110);
+ player.position.z=clamp(player.position.z,-110,110);
+ player.position.y=terrainHeight(player.position.x,player.position.z);
+
+ const target=new THREE.Vector3(
+  player.position.x,
+  player.position.y+1.55,
+  player.position.z
+ );
+
+ const cameraOffset=new THREE.Vector3(
+  Math.sin(cameraYaw)*8,
+  3.1+cameraPitch*3,
+  Math.cos(cameraYaw)*8
+ );
+
+ camera.position.copy(target).add(cameraOffset);
+ camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+
+/* APPWRITE ACCOUNT FOUNDATION */
+let accountClient=null;
+let accountApi=null;
+let accountSdk=null;
+
+const accountLayer=$('account');
+const accountMsg=$('accountMsg');
+
+function accountMessage(message){
+ accountMsg.textContent=message;
+}
+
+async function loadAccountSdk(){
+ if(accountApi)return;
+ accountMessage('Connecting securely…');
+ accountSdk=await import('https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm');
+ accountClient=new accountSdk.Client()
+  .setEndpoint(APPWRITE_ENDPOINT)
+  .setProject(APPWRITE_PROJECT);
+ accountApi=new accountSdk.Account(accountClient);
+}
+
+$('accountOpen').addEventListener('click',()=>{
+ accountLayer.style.display='flex';
+});
+
+$('accountClose').addEventListener('click',()=>{
+ accountLayer.style.display='none';
+});
+
+$('guestBtn').addEventListener('click',async()=>{
+ try{
+  await loadAccountSdk();
+  await accountApi.createAnonymousSession();
+  accountMessage('Guest session created. Guest progress may be temporary; register to protect it.');
+ }catch(error){
+  accountMessage(error.message||'Guest session failed.');
+ }
+});
+
+$('registerBtn').addEventListener('click',async()=>{
+ try{
+  const name=$('regName').value.trim();
+  const email=$('regEmail').value.trim();
+  const password=$('regPass').value;
+
+  if(!name||!email||password.length<8){
+   accountMessage('Enter a display name, valid email and password of at least 8 characters.');
+   return;
+  }
+
+  await loadAccountSdk();
+  await accountApi.create(accountSdk.ID.unique(),email,password,name);
+  await accountApi.createEmailPasswordSession(email,password);
+  accountMessage('Account created. Checking welcome bonus eligibility…');
+  await requestWelcomeReward();
+ }catch(error){
+  accountMessage(error.message||'Registration failed.');
+ }
+});
+
+$('loginBtn').addEventListener('click',async()=>{
+ try{
+  const email=$('regEmail').value.trim();
+  const password=$('regPass').value;
+  if(!email||!password){
+   accountMessage('Enter your email and password.');
+   return;
+  }
+  await loadAccountSdk();
+  await accountApi.createEmailPasswordSession(email,password);
+  accountMessage('Signed in successfully.');
+ }catch(error){
+  accountMessage(error.message||'Sign-in failed.');
+ }
+});
+
+$('googleBtn').addEventListener('click',async()=>{
+ try{
+  await loadAccountSdk();
+  await accountApi.createOAuth2Session(
+   'google',
+   window.location.href,
+   window.location.href
+  );
+ }catch(error){
+  accountMessage(error.message||'Google sign-in could not start. Check OAuth provider configuration.');
+ }
+});
+
+async function requestWelcomeReward(){
+ try{
+  const functions=new accountSdk.Functions(accountClient);
+  const result=await functions.createExecution(
+   REWARD_FUNCTION_ID,
+   JSON.stringify({action:'claimWelcomeBonus'}),
+   false,
+   '/',
+   'POST'
+  );
+
+  if(result.status==='completed'){
+   accountMessage('Welcome bonus request completed. The server has processed the request.');
+  }else{
+   accountMessage('Welcome bonus request submitted for server verification.');
+  }
+ }catch(error){
+  console.error('Welcome reward request:',error);
+  accountMessage('Your account was created, but the welcome bonus could not be confirmed. Please try again later.');
+ }
+}
+
+startGame();
 </script>
 </body>
 </html>
