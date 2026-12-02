@@ -127,7 +127,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
 <div id="promptBar" class="glass">Loading 3D world… Walk to a Farm Plot, Cooking Hearth, Animal Pen, or House Lift and press E!</div>
 
 <!-- Profile, Needs & Account Modal -->
-<div id="profileModal" class="modal">
+<div id="profileModal" class="modal" style="display:flex">
  <div class="sheet glass">
   <h2>👤 Explorer Profile & Account</h2>
   <p id="acctStatus">Sign in with Google or email to claim & sync your 500,000 Biblico welcome bonus. Your email stays private.</p>
@@ -214,8 +214,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
  const WELCOME_BONUS = 500000;
 
  const KINGDOMS = [
-  { id: 'eden', name: 'Garden of Eden', desc: 'Interactive farm plots, animal pens, orchards & springs', x: -28, z: 26 },
-  { id: 'jordan', name: 'River Jordan & Bridges', desc: 'Timber bridges over flowing rivers & fishing banks', x: 0, z: 0 },
+  { id: 'eden', name: 'Garden of Eden', desc: 'Interactive farm plots, animal pens, orchards & springs', x: -28, z: 26 },Timber bridges over flowing rivers & fishing banks', x: 0, z: 0 },
   { id: 'bethlehem', name: 'Bethlehem Village', desc: 'Multi-story houses with lifts, kitchens, toilets & inn', x: 26, z: 24 },
   { id: 'jerusalem', name: 'Jerusalem & Temple', desc: 'Grand temple, smithy, carpentry, market & rides', x: 30, z: -26 },
   { id: 'judah', name: 'Kingdom of Judah', desc: 'Vineyards, stone watchtowers & caravan crossroads', x: 56, z: 12 },
@@ -487,7 +486,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
 
   const gravelMat = new THREE.MeshStandardMaterial({ color: 0xb9a47e, roughness: 0.96 });
   buildRibbon([[-58, 32], [-28, 26], [riverX(18), 18], [26, 24], [56, 12]], 1.6, gravelMat, 0.06);
-  buildRibbon([[-50, -42], [-6, -52], [riverX(-18), -18], [30, -26], [54, -38]], 1.6, gravelMat, 0.06);
+  buildRibbon([[-50, -42], [-6, -52], [riverX(-18), -18], [30,-26], [54, -38]], 1.6, gravelMat, 0.06);
 
   for (const b of BRIDGES) {
    const grp = new THREE.Group();
@@ -1026,8 +1025,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
   addLiveMsg('@' + myHandle, `gifted Royal Feast to ${to}`);
  };
 
- document.getElementById('btnProfile').onclick = () => { document.getElementById('profileModal').style.display = 'flex'; };
- document.getElementById('closeProfile').onclick = () => { document.getElementById('profileModal').style.display = 'none'; };
+ let authenticatedUser = false;
+ document.getElementById('btnProfile').onclick = () => {
+  document.getElementById('profileModal').style.display = 'flex';
+ };
+ document.getElementById('closeProfile').onclick = () => {
+  const guestExpiry = Number(localStorage.getItem('eden_guest_exp') || 0);
+  if (!authenticatedUser && guestExpiry <= Date.now()) {
+   document.getElementById('authNotice').textContent =
+    'Please sign in, create an account, or start a guest pass before entering Eden Life.';
+   return;
+  }
+  document.getElementById('profileModal').style.display = 'none';
+ };
  document.getElementById('btnMap').onclick = () => { document.getElementById('mapModal').style.display = 'flex'; };
  document.getElementById('closeMap').onclick = () => { document.getElementById('mapModal').style.display = 'none'; };
  document.getElementById('btnMissions').onclick = () => { document.getElementById('missionsModal').style.display = 'flex'; };
@@ -1084,29 +1094,84 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
   localStorage.setItem('eden_guest_exp', String(exp));
   document.getElementById('acctStatus').textContent = '3-Day Guest Pass active (expires ' + new Date(exp).toLocaleDateString() + ').';
   document.getElementById('authNotice').textContent = 'Guest pass activated for 3 days.';
+  document.getElementById('profileModal').style.display = 'none';
  };
  document.getElementById('signUpBtn').onclick = async () => {
   try {
    await initAW();
-   const email = document.getElementById('emailField').value.trim(), pass = document.getElementById('passField').value;
+   const email = document.getElementById('emailField').value.trim();
+   const pass = document.getElementById('passField').value;
+   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    document.getElementById('authNotice').textContent = 'Enter a valid email address.';
+    return;
+   }
+   if (pass.length < 8) {
+    document.getElementById('authNotice').textContent = 'Your password must be at least 8 characters.';
+    return;
+   }
    await awAccount.create(awMod.ID.unique(), email, pass, myHandle);
    await awAccount.createEmailPasswordSession(email, pass);
+   authenticatedUser = true;
+   localStorage.removeItem('eden_guest_exp');
    document.getElementById('logoutBtn').style.display = 'block';
+   document.getElementById('profileModal').style.display = 'none';
    await claimBonus(false);
   } catch (e) { document.getElementById('authNotice').textContent = e?.message || 'Sign-up failed.'; }
  };
  document.getElementById('signInBtn').onclick = async () => {
   try {
    await initAW();
-   await awAccount.createEmailPasswordSession(document.getElementById('emailField').value.trim(), document.getElementById('passField').value);
+   const email = document.getElementById('emailField').value.trim();
+   const pass = document.getElementById('passField').value;
+   if (!email || !pass) {
+    document.getElementById('authNotice').textContent = 'Enter your email and password.';
+    return;
+   }
+   await awAccount.createEmailPasswordSession(email, pass);
+   authenticatedUser = true;
+   localStorage.removeItem('eden_guest_exp');
    document.getElementById('logoutBtn').style.display = 'block';
+   document.getElementById('profileModal').style.display = 'none';
    await claimBonus(true);
   } catch (e) { document.getElementById('authNotice').textContent = e?.message || 'Sign-in failed.'; }
  };
  document.getElementById('claimBonusBtn').onclick = () => claimBonus(false);
  document.getElementById('logoutBtn').onclick = async () => {
-  try { await initAW(); await awAccount.deleteSession('current'); document.getElementById('logoutBtn').style.display = 'none'; } catch (_) {}
+  try {
+   await initAW();
+   await awAccount.deleteSession('current');
+   authenticatedUser = false;
+   document.getElementById('logoutBtn').style.display = 'none';
+   document.getElementById('profileModal').style.display = 'flex';
+   document.getElementById('authNotice').textContent = 'You have signed out.';
+  } catch (e) {
+   document.getElementById('authNotice').textContent = e?.message || 'Sign-out failed.';
+  }
  };
+
+ // Restore an existing Appwrite session after reload or Google OAuth return.
+ (async () => {
+  try {
+   await initAW();
+   await awAccount.get();
+   authenticatedUser = true;
+   localStorage.removeItem('eden_guest_exp');
+   document.getElementById('logoutBtn').style.display = 'block';
+   document.getElementById('profileModal').style.display = 'none';
+   await claimBonus(true);
+  } catch (_) {
+   authenticatedUser = false;
+   document.getElementById('logoutBtn').style.display = 'none';
+   const guestExpiry = Number(localStorage.getItem('eden_guest_exp') || 0);
+   if (guestExpiry > Date.now()) {
+    document.getElementById('acctStatus').textContent = '3-Day Guest Pass active (expires ' + new Date(guestExpiry).toLocaleDateString() + ').';
+    document.getElementById('profileModal').style.display = 'none';
+   } else {
+    localStorage.removeItem('eden_guest_exp');
+    document.getElementById('profileModal').style.display = 'flex';
+   }
+  }
+ })();
 
  // Movement & Camera Controls
  const keys = new Set();
@@ -1246,6 +1311,72 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
     let near = KINGDOMS[0], best = Infinity;
     for (const k of KINGDOMS) {
      const d = Math.hypot(player.position.x - k.x, player.position.z - k.z);
+     if (d < best) { best = d; near = k; }
+    }
+    document.getElementById('regionBadge').textContent = '📍 ' + near.name;
+   }
+
+   for (const o of orbs) {
+    if (o.cd > 0) {
+     o.cd -= dt;
+     if (o.cd <= 0) {
+      o.x = (Math.random() - 0.5) * 160; o.z = (Math.random() - 0.5) * 160;
+      o.baseY = terrainY(o.x, o.z) + 1.05;
+      o.mesh.position.set(o.x, o.baseY, o.z); o.mesh.visible = true;
+     }
+     continue;
+    }
+    o.mesh.rotation.y = t * 2.2 + o.phase;
+    o.mesh.position.y = o.baseY + Math.sin(t * 2.6 + o.phase) * 0.16;
+    if (Math.hypot(player.position.x - o.x, player.position.z - o.z) < 1.35) {
+     o.mesh.visible = false; o.cd = 12;
+     setBiblico(biblico + 250);
+     promptBar.textContent = '+250 Biblico orb collected!';
+    }
+   }
+
+   for (const a of animals) {
+    a.timer -= dt;
+    if (a.timer <= 0) {
+     a.moving = !a.moving;
+     a.timer = a.moving ? (2 + Math.random() * 2.5) : (1 + Math.random() * 2);
+     a.heading += (Math.random() - 0.5) * 1.8;
+    }
+    if (a.moving) {
+     let nx = a.group.position.x + Math.cos(a.heading) * a.speed * dt;
+     let nz = a.group.position.z - Math.sin(a.heading) * a.speed * dt;
+     if (a.penBounds) {
+      nx = clamp(nx, a.penBounds.minX, a.penBounds.maxX);
+      nz = clamp(nz, a.penBounds.minZ, a.penBounds.maxZ);
+     } else {
+      nx = clamp(nx, -110, 110);
+      nz = clamp(nz, -110, 110);
+     }
+     a.group.position.x = nx;
+     a.group.position.z = nz;
+     pushCollisions(a.group.position, a.r);
+     a.group.rotation.y = a.heading;
+     a.legs.forEach((lg, idx) => { lg.rotation.z = Math.sin(t * 7 + idx * 1.5) * 0.4; });
+    }
+    a.group.position.y = terrainY(a.group.position.x, a.group.position.z);
+   }
+
+   for (const v of villagers) {
+    v.timer -= dt;
+    if (v.timer <= 0) {
+     v.walking = !v.walking;
+     v.timer = v.walking ? (2 + Math.random() * 2) : (1.2 + Math.random() * 2);
+     v.heading = Math.atan2(v.homeZ - v.group.position.z, v.homeX - v.group.position.x) + (Math.random() - 0.5) * 2;
+    }
+    if (v.walking) {
+     v.group.position.x += Math.cos(v.heading) * 1.15 * dt;
+     v.group.position.z += Math.sin(v.heading) * 1.15 * dt;
+     pushCollisions(v.group.position, v.r);
+     v.group.rotation.y = Math.atan2(Math.cos(v.heading), Math.sin(v.heading));
+     for (const l of v.limbs) l.pivot.rotation.x = Math.sin(t * 6 + l.phase) * 0.4;
+    }
+    v.group.position.y = terrainY(v.group.position.x, v.group.position.z);
+   }z - k.z);
      if (d < best) { best = d; near = k; }
     }
     document.getElementById('regionBadge').textContent = '📍 ' + near.name;
