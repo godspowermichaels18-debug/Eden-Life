@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0e1914">
-<title>Eden Life — 3D World, Farms, Hearths & Pens</title>
+<title>Eden Life — 3D Multiplayer World</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;color:#f5f7f3;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -24,7 +24,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
 
 #upperChat{pointer-events:auto;width:min(420px,calc(100vw - 20px));padding:7px 10px}
 #chatHead{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:#c2e8ab;cursor:pointer;margin-bottom:4px}
-#chatFeed{max-height:70px;overflow-y:auto;background:rgba(7,14,10,.68);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:5px 8px;font-size:11.5px;line-height:1.35;margin-bottom:5px}
+#chatFeed{max-height:72px;overflow-y:auto;background:rgba(7,14,10,.68);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:5px 8px;font-size:11.5px;line-height:1.35;margin-bottom:5px}
 .chatLine{margin-bottom:3px;word-break:break-word}
 .chatWho{color:#ffd978;font-weight:700}
 #chatForm{display:flex;gap:6px}
@@ -50,7 +50,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
 #actionDock{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:14;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .actBtn{padding:9px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.26);background:rgba(19,34,27,.92);color:#f5f7f3;font-size:12px;font-weight:700;cursor:pointer}
 .actBtn.highlight{background:#73aa5c;color:#0d1610;border-color:#a5e08b}
-#promptBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;max-width:66vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#promptBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;max-width:64vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 
 /* Modals */
 .modal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(4,9,7,.8);backdrop-filter:blur(10px);padding:14px}
@@ -69,7 +69,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
 .miniBtn.go{background:#73aa5c;color:#0c140e;border:0}
 .meter{height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:3px 0 9px}
 .meterFill{height:100%;background:linear-gradient(90deg,#73aa5c,#f5d376)}
-.notice{font-size:12px;color:#ffe08c;margin-top:6px;min-height:16px}
+.notice{font-size:12px;color:#ffe08c;margin-top:6px;min-height:16px;word-break:break-word}
 </style>
 </head>
 <body>
@@ -271,8 +271,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x98c7dc);
 scene.fog = new THREE.FogExp2(0x98c7dc, 0.0042);
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 380);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const camera = new THREE.PerspectiveCamera(60, Math.max(1, innerWidth) / Math.max(1, innerHeight), 0.1, 380);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -339,7 +339,7 @@ function makeTex(kind) {
 }
 
 // Terrain with Desert, Cavern & Lush Biomes
-const tGeo = new THREE.PlaneGeometry(280, 280, 150, 150);
+const tGeo = new THREE.PlaneGeometry(280, 280, 128, 128);
 tGeo.rotateX(-Math.PI / 2);
 const tPos = tGeo.attributes.position;
 const tCols = new Float32Array(tPos.count * 3);
@@ -370,7 +370,7 @@ const waterMat = new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.16
 
 function buildRibbon(pts, halfW, mat, yOff = 0.2) {
  const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
- const segs = 130, verts = [], idx = [];
+ const segs = 120, verts = [], idx = [];
  for (let i = 0; i <= segs; i++) {
   const t = i / segs, p = curve.getPoint(t), tan = curve.getTangent(t);
   const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
@@ -796,7 +796,7 @@ function pushCollisions(pos, r) {
 }
 
 // Upper Live Chat & Multiplayer Sync
-const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('eden_life_full_v5') : null;
+const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('eden_life_full_v6') : null;
 let ws = null;
 if (MULTIPLAYER_WS_URL) {
  try { ws = new WebSocket(MULTIPLAYER_WS_URL); ws.onmessage = e => { try { onPacket(JSON.parse(e.data)); } catch (_) {} }; } catch (_) {}
@@ -1041,7 +1041,7 @@ document.getElementById('saveHandleBtn').onclick = () => {
  document.getElementById('authNotice').textContent = 'Public handle saved as @' + myHandle;
 };
 
-// Appwrite Auth + 3-Day Guest Pass + Welcome Bonus
+// Lazy Appwrite Auth + 3-Day Guest Pass + Welcome Bonus (never blocks initial load)
 let awMod = null, awClient = null, awAccount = null;
 async function initAW() {
  if (awAccount) return;
@@ -1060,9 +1060,12 @@ async function claimBonus(silent = false) {
   }
   const fns = new awMod.Functions(awClient);
   const res = await fns.createExecution(REWARD_FUNCTION_ID, JSON.stringify({ action: 'claimWelcomeBonus' }), false, '/', 'POST');
-  const body = res?.responseBody ? JSON.parse(res.responseBody) : null;
+  let body = null;
+  if (res?.responseBody) {
+   try { body = JSON.parse(res.responseBody); } catch (_) { body = null; }
+  }
   const fresh = await awAccount.get();
-  const val = body?.biblico ?? body?.biblicoBalance ?? fresh?.prefs?.biblico;
+  const val = body?.biblico ?? body?.biblicoBalance ?? body?.balance ?? fresh?.prefs?.biblico;
   if (typeof val === 'number' && val > 0) setBiblico(Math.max(biblico, val));
   if (!silent) note.textContent = body?.message || `Welcome bonus status: ${res.status}`;
  } catch (err) {
@@ -1130,163 +1133,169 @@ window.addEventListener('pointermove', e => {
  px = e.clientX; py = e.clientY;
 });
 window.addEventListener('pointerup', () => { drag = false; });
-window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+window.addEventListener('resize', () => {
+ camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight);
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth, innerHeight);
+});
 
 setHandle(myHandle);
 setBiblico(biblico);
 updateNeedsUI();
-addLiveMsg('@eden_guide', 'Walk to Farm Plots, Cooking Hearths, or Animal Pens and press E to earn Biblico!');
+addLiveMsg('@eden_guide', 'World loaded! Walk to Farm Plots, Cooking Hearths, or Animal Pens and press E to earn Biblico!');
 
 const clock = new THREE.Clock();
 function animate() {
  requestAnimationFrame(animate);
- const dt = Math.min(clock.getDelta(), 0.05);
- const t = clock.elapsedTime;
- waterTex.offset.y -= dt * 0.22;
+ try {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  waterTex.offset.y -= dt * 0.22;
 
- for (const hr of hearths) {
-  hr.fire.scale.y = 0.9 + Math.sin(t * 11 + hr.id) * 0.18;
- }
-
- for (const b of buildings) {
-  const goalY = b.targetFloor === 1 ? 2.88 : 0.18;
-  b.liftY += (goalY - b.liftY) * Math.min(1, dt * 4);
-  b.liftPlatform.position.y = b.liftY;
- }
-
- const fwd = (keys.has('N') ? 1 : 0) - (keys.has('S') ? 1 : 0);
- const right = (keys.has('E') ? 1 : 0) - (keys.has('W') ? 1 : 0);
- const moving = fwd !== 0 || right !== 0;
-
- if (moving) {
-  const dir = new THREE.Vector3(-Math.sin(camYaw) * fwd + Math.cos(camYaw) * right, 0, -Math.cos(camYaw) * fwd - Math.sin(camYaw) * right).normalize();
-  const spd = activeRide ? 9.5 : 5.3;
-  player.position.addScaledVector(dir, spd * dt);
-  player.rotation.y = Math.atan2(dir.x, dir.z);
-  player.position.x = clamp(player.position.x, -125, 125);
-  player.position.z = clamp(player.position.z, -125, 125);
-  pushCollisions(player.position, 0.48);
-  for (const l of playerLimbs) l.pivot.rotation.x = Math.sin(t * 9.5 + l.phase) * 0.65;
- } else {
-  for (const l of playerLimbs) l.pivot.rotation.x *= 0.78;
- }
-
- let insideBldg = null;
- for (const b of buildings) {
-  if (Math.abs(player.position.x - b.x) < b.w * 0.46 && Math.abs(player.position.z - b.z) < b.d * 0.46) {
-   insideBldg = b;
-   break;
+  for (const hr of hearths) {
+   hr.fire.scale.y = 0.9 + Math.sin(t * 11 + hr.id) * 0.18;
   }
- }
- if (!insideBldg) floorOffsetY = 0;
 
- player.position.y = terrainY(player.position.x, player.position.z) + floorOffsetY;
- if (activeRide) {
-  activeRide.group.position.set(player.position.x, terrainY(player.position.x, player.position.z), player.position.z);
-  activeRide.group.rotation.y = player.rotation.y;
-  player.position.y += 0.5;
- }
-
- if (insideBldg) {
-  scene.background.setHex(0x2b2016);
-  scene.fog.color.setHex(0x2b2016);
-  scene.fog.density = 0.024;
-  document.getElementById('regionBadge').textContent = '🏠 ' + insideBldg.name;
- } else {
-  const inDesert = Math.hypot(player.position.x + 50, player.position.z + 42) < 28;
-  const inCave = Math.hypot(player.position.x + 6, player.position.z + 52) < 16;
-  const skyHex = inDesert ? 0xe8cfa0 : (inCave ? 0x2d3238 : 0x98c7dc);
-  scene.background.setHex(skyHex);
-  scene.fog.color.setHex(skyHex);
-  scene.fog.density = inCave ? 0.012 : 0.0042;
-
-  let near = KINGDOMS[0], best = Infinity;
-  for (const k of KINGDOMS) {
-   const d = Math.hypot(player.position.x - k.x, player.position.z - k.z);
-   if (d < best) { best = d; near = k; }
+  for (const b of buildings) {
+   const goalY = b.targetFloor === 1 ? 2.88 : 0.18;
+   b.liftY += (goalY - b.liftY) * Math.min(1, dt * 4);
+   b.liftPlatform.position.y = b.liftY;
   }
-  document.getElementById('regionBadge').textContent = '📍 ' + near.name;
- }
 
- for (const o of orbs) {
-  if (o.cd > 0) {
-   o.cd -= dt;
-   if (o.cd <= 0) {
-    o.x = (Math.random() - 0.5) * 160; o.z = (Math.random() - 0.5) * 160;
-    o.baseY = terrainY(o.x, o.z) + 1.05;
-    o.mesh.position.set(o.x, o.baseY, o.z); o.mesh.visible = true;
+  const fwd = (keys.has('N') ? 1 : 0) - (keys.has('S') ? 1 : 0);
+  const right = (keys.has('E') ? 1 : 0) - (keys.has('W') ? 1 : 0);
+  const moving = fwd !== 0 || right !== 0;
+
+  if (moving) {
+   const dir = new THREE.Vector3(-Math.sin(camYaw) * fwd + Math.cos(camYaw) * right, 0, -Math.cos(camYaw) * fwd - Math.sin(camYaw) * right).normalize();
+   const spd = activeRide ? 9.5 : 5.3;
+   player.position.addScaledVector(dir, spd * dt);
+   player.rotation.y = Math.atan2(dir.x, dir.z);
+   player.position.x = clamp(player.position.x, -125, 125);
+   player.position.z = clamp(player.position.z, -125, 125);
+   pushCollisions(player.position, 0.48);
+   for (const l of playerLimbs) l.pivot.rotation.x = Math.sin(t * 9.5 + l.phase) * 0.65;
+  } else {
+   for (const l of playerLimbs) l.pivot.rotation.x *= 0.78;
+  }
+
+  let insideBldg = null;
+  for (const b of buildings) {
+   if (Math.abs(player.position.x - b.x) < b.w * 0.46 && Math.abs(player.position.z - b.z) < b.d * 0.46) {
+    insideBldg = b;
+    break;
    }
-   continue;
   }
-  o.mesh.rotation.y = t * 2.2 + o.phase;
-  o.mesh.position.y = o.baseY + Math.sin(t * 2.6 + o.phase) * 0.16;
-  if (Math.hypot(player.position.x - o.x, player.position.z - o.z) < 1.35) {
-   o.mesh.visible = false; o.cd = 12;
-   setBiblico(biblico + 250);
-   promptBar.textContent = '+250 Biblico orb collected!';
-  }
- }
+  if (!insideBldg) floorOffsetY = 0;
 
- for (const a of animals) {
-  a.timer -= dt;
-  if (a.timer <= 0) {
-   a.moving = !a.moving;
-   a.timer = a.moving ? (2 + Math.random() * 2.5) : (1 + Math.random() * 2);
-   a.heading += (Math.random() - 0.5) * 1.8;
+  player.position.y = terrainY(player.position.x, player.position.z) + floorOffsetY;
+  if (activeRide) {
+   activeRide.group.position.set(player.position.x, terrainY(player.position.x, player.position.z), player.position.z);
+   activeRide.group.rotation.y = player.rotation.y;
+   player.position.y += 0.5;
   }
-  if (a.moving) {
-   let nx = a.group.position.x + Math.cos(a.heading) * a.speed * dt;
-   let nz = a.group.position.z - Math.sin(a.heading) * a.speed * dt;
-   if (a.penBounds) {
-    nx = clamp(nx, a.penBounds.minX, a.penBounds.maxX);
-    nz = clamp(nz, a.penBounds.minZ, a.penBounds.maxZ);
-   } else {
-    nx = clamp(nx, -110, 110);
-    nz = clamp(nz, -110, 110);
+
+  if (insideBldg) {
+   scene.background.setHex(0x2b2016);
+   scene.fog.color.setHex(0x2b2016);
+   scene.fog.density = 0.024;
+   document.getElementById('regionBadge').textContent = '🏠 ' + insideBldg.name;
+  } else {
+   const inDesert = Math.hypot(player.position.x + 50, player.position.z + 42) < 28;
+   const inCave = Math.hypot(player.position.x + 6, player.position.z + 52) < 16;
+   const skyHex = inDesert ? 0xe8cfa0 : (inCave ? 0x2d3238 : 0x98c7dc);
+   scene.background.setHex(skyHex);
+   scene.fog.color.setHex(skyHex);
+   scene.fog.density = inCave ? 0.012 : 0.0042;
+
+   let near = KINGDOMS[0], best = Infinity;
+   for (const k of KINGDOMS) {
+    const d = Math.hypot(player.position.x - k.x, player.position.z - k.z);
+    if (d < best) { best = d; near = k; }
    }
-   a.group.position.x = nx;
-   a.group.position.z = nz;
-   pushCollisions(a.group.position, a.r);
-   a.group.rotation.y = a.heading;
-   a.legs.forEach((lg, idx) => { lg.rotation.z = Math.sin(t * 7 + idx * 1.5) * 0.4; });
+   document.getElementById('regionBadge').textContent = '📍 ' + near.name;
   }
-  a.group.position.y = terrainY(a.group.position.x, a.group.position.z);
- }
 
- for (const v of villagers) {
-  v.timer -= dt;
-  if (v.timer <= 0) {
-   v.walking = !v.walking;
-   v.timer = v.walking ? (2 + Math.random() * 2) : (1.2 + Math.random() * 2);
-   v.heading = Math.atan2(v.homeZ - v.group.position.z, v.homeX - v.group.position.x) + (Math.random() - 0.5) * 2;
+  for (const o of orbs) {
+   if (o.cd > 0) {
+    o.cd -= dt;
+    if (o.cd <= 0) {
+     o.x = (Math.random() - 0.5) * 160; o.z = (Math.random() - 0.5) * 160;
+     o.baseY = terrainY(o.x, o.z) + 1.05;
+     o.mesh.position.set(o.x, o.baseY, o.z); o.mesh.visible = true;
+    }
+    continue;
+   }
+   o.mesh.rotation.y = t * 2.2 + o.phase;
+   o.mesh.position.y = o.baseY + Math.sin(t * 2.6 + o.phase) * 0.16;
+   if (Math.hypot(player.position.x - o.x, player.position.z - o.z) < 1.35) {
+    o.mesh.visible = false; o.cd = 12;
+    setBiblico(biblico + 250);
+    promptBar.textContent = '+250 Biblico orb collected!';
+   }
   }
-  if (v.walking) {
-   v.group.position.x += Math.cos(v.heading) * 1.15 * dt;
-   v.group.position.z += Math.sin(v.heading) * 1.15 * dt;
-   pushCollisions(v.group.position, v.r);
-   v.group.rotation.y = Math.atan2(Math.cos(v.heading), Math.sin(v.heading));
-   for (const l of v.limbs) l.pivot.rotation.x = Math.sin(t * 6 + l.phase) * 0.4;
+
+  for (const a of animals) {
+   a.timer -= dt;
+   if (a.timer <= 0) {
+    a.moving = !a.moving;
+    a.timer = a.moving ? (2 + Math.random() * 2.5) : (1 + Math.random() * 2);
+    a.heading += (Math.random() - 0.5) * 1.8;
+   }
+   if (a.moving) {
+    let nx = a.group.position.x + Math.cos(a.heading) * a.speed * dt;
+    let nz = a.group.position.z - Math.sin(a.heading) * a.speed * dt;
+    if (a.penBounds) {
+     nx = clamp(nx, a.penBounds.minX, a.penBounds.maxX);
+     nz = clamp(nz, a.penBounds.minZ, a.penBounds.maxZ);
+    } else {
+     nx = clamp(nx, -110, 110);
+     nz = clamp(nz, -110, 110);
+    }
+    a.group.position.x = nx;
+    a.group.position.z = nz;
+    pushCollisions(a.group.position, a.r);
+    a.group.rotation.y = a.heading;
+    a.legs.forEach((lg, idx) => { lg.rotation.z = Math.sin(t * 7 + idx * 1.5) * 0.4; });
+   }
+   a.group.position.y = terrainY(a.group.position.x, a.group.position.z);
   }
-  v.group.position.y = terrainY(v.group.position.x, v.group.position.z);
- }
 
- const lookTarget = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
- if (camMode === 'above') {
-  camera.position.set(player.position.x + Math.sin(camYaw) * 12, player.position.y + 13, player.position.z + Math.cos(camYaw) * 12);
-  camera.lookAt(lookTarget);
- } else if (camMode === 'eyes') {
-  const eye = new THREE.Vector3(player.position.x, player.position.y + 1.82, player.position.z);
-  camera.position.copy(eye);
-  camera.lookAt(eye.x - Math.sin(camYaw) * 6, eye.y - camPitch * 3, eye.z - Math.cos(camYaw) * 6);
- } else {
-  const off = new THREE.Vector3(Math.sin(camYaw) * 7.6, 2.85 + camPitch * 2.8, Math.cos(camYaw) * 7.6);
-  camera.position.copy(lookTarget).add(off);
-  const floorY = terrainY(camera.position.x, camera.position.z) + 0.85;
-  if (camera.position.y < floorY) camera.position.y = floorY;
-  camera.lookAt(lookTarget);
- }
+  for (const v of villagers) {
+   v.timer -= dt;
+   if (v.timer <= 0) {
+    v.walking = !v.walking;
+    v.timer = v.walking ? (2 + Math.random() * 2) : (1.2 + Math.random() * 2);
+    v.heading = Math.atan2(v.homeZ - v.group.position.z, v.homeX - v.group.position.x) + (Math.random() - 0.5) * 2;
+   }
+   if (v.walking) {
+    v.group.position.x += Math.cos(v.heading) * 1.15 * dt;
+    v.group.position.z += Math.sin(v.heading) * 1.15 * dt;
+    pushCollisions(v.group.position, v.r);
+    v.group.rotation.y = Math.atan2(Math.cos(v.heading), Math.sin(v.heading));
+    for (const l of v.limbs) l.pivot.rotation.x = Math.sin(t * 6 + l.phase) * 0.4;
+   }
+   v.group.position.y = terrainY(v.group.position.x, v.group.position.z);
+  }
 
- renderer.render(scene, camera);
+  const lookTarget = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
+  if (camMode === 'above') {
+   camera.position.set(player.position.x + Math.sin(camYaw) * 12, player.position.y + 13, player.position.z + Math.cos(camYaw) * 12);
+   camera.lookAt(lookTarget);
+  } else if (camMode === 'eyes') {
+   const eye = new THREE.Vector3(player.position.x, player.position.y + 1.82, player.position.z);
+   camera.position.copy(eye);
+   camera.lookAt(eye.x - Math.sin(camYaw) * 6, eye.y - camPitch * 3, eye.z - Math.cos(camYaw) * 6);
+  } else {
+   const off = new THREE.Vector3(Math.sin(camYaw) * 7.6, 2.85 + camPitch * 2.8, Math.cos(camYaw) * 7.6);
+   camera.position.copy(lookTarget).add(off);
+   const floorY = terrainY(camera.position.x, camera.position.z) + 0.85;
+   if (camera.position.y < floorY) camera.position.y = floorY;
+   camera.lookAt(lookTarget);
+  }
+
+  renderer.render(scene, camera);
+ } catch (_) {}
 }
 animate();
 </script>
