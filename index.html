@@ -3,1468 +3,1300 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0e1914">
-<title>Eden Life — 3D Multiplayer World</title>
+<meta name="theme-color" content="#101a17">
+<title>Eden Life — 3D World</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;color:#f5f7f3;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-#world{position:fixed;inset:0;background:#8ec1d9}
-#world canvas{display:block;width:100%;height:100%;touch-action:none}
-
-.glass{background:rgba(14,26,20,.85);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.38)}
-
-/* Upper HUD + Upper Global Live Chat */
-#topHUD{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:15;display:flex;flex-direction:column;gap:7px;pointer-events:none}
-#topRow{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap}
-.chipGroup{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto}
-.pill{padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.22);background:rgba(16,30,23,.92);color:#f5f7f3;display:inline-flex;align-items:center;gap:5px}
-.pill.gold{background:rgba(247,214,115,.22);border-color:rgba(247,214,115,.75);color:#ffe89e}
-.pill.emerald{background:rgba(114,178,94,.24);border-color:rgba(142,216,118,.75);color:#c8f5b8}
-.pill.btn{cursor:pointer}
-
-#upperChat{pointer-events:auto;width:min(420px,calc(100vw - 20px));padding:7px 10px}
-#chatHead{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:#c2e8ab;cursor:pointer;margin-bottom:4px}
-#chatFeed{max-height:72px;overflow-y:auto;background:rgba(7,14,10,.72);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:5px 8px;font-size:11.5px;line-height:1.35;margin-bottom:5px}
-.chatLine{margin-bottom:3px;word-break:break-word}
-.chatWho{color:#ffd978;font-weight:700}
-#chatForm{display:flex;gap:6px}
-#chatInput{flex:1;padding:6px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(21,36,29,.95);color:#fff;font-size:12px}
-#chatSend{padding:6px 11px;border-radius:9px;border:0;background:#73aa5c;color:#0c140e;font-weight:800;font-size:12px;cursor:pointer}
-
-/* Camera Modes (Above / Inside / Eyes) */
-#camStack{position:fixed;right:10px;top:54%;transform:translateY(-50%);z-index:14;display:flex;flex-direction:column;gap:7px;padding:7px;border-radius:18px}
-.camBtn{width:62px;padding:8px 5px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(22,36,29,.9);color:#e6efe9;font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-.camBtn.active{background:#73aa5c;color:#0d1610;border-color:#b9e89e}
-
-/* Movement Pad */
-#pad{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:14;display:grid;grid-template-columns:50px 50px 50px;grid-template-rows:50px 50px 50px;gap:5px;user-select:none}
-.dir{border:1px solid rgba(255,255,255,.28);border-radius:13px;background:rgba(17,30,24,.9);color:#fff;font-size:18px;font-weight:700;cursor:pointer;touch-action:none}
-.dir:active,.dir.held{background:#73aa5c;color:#0e1712}
-#dN{grid-column:2;grid-row:1}
-#dW{grid-column:1;grid-row:2}
-#dStop{grid-column:2;grid-row:2;font-size:10px}
-#dE{grid-column:3;grid-row:2}
-#dS{grid-column:2;grid-row:3}
-
-/* Quick Action Buttons & Status Bar */
-#actionDock{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:14;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.actBtn{padding:9px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.26);background:rgba(19,34,27,.92);color:#f5f7f3;font-size:12px;font-weight:700;cursor:pointer}
-.actBtn.highlight{background:#73aa5c;color:#0d1610;border-color:#a5e08b}
-#promptBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-
-/* Modals */
-.modal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(4,9,7,.82);backdrop-filter:blur(10px);padding:14px}
-.sheet{width:min(490px,100%);max-height:88vh;overflow:auto;padding:18px;border-radius:22px}
-.sheet h2{margin:0 0 4px;font-size:20px}
-.sheet p{margin:0 0 10px;font-size:12.5px;color:#cbd8ce}
-.sheet input,.sheet button.full{width:100%;padding:10px 12px;margin:6px 0;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(24,41,33,.95);color:#fff;font:inherit}
-.sheet button.primary{background:#73aa5c;border-color:#8ec975;color:#0c140e;font-weight:800;cursor:pointer}
-.sheet button.google{background:#fff;color:#16201a;font-weight:700;cursor:pointer}
-.sheet button.ghost{background:transparent;cursor:pointer}
-.rowFlex{display:flex;gap:8px;margin:6px 0}
-.cardItem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;margin:7px 0;border-radius:13px;background:rgba(22,38,30,.92);border:1px solid rgba(255,255,255,.13)}
-.cardItem strong{display:block;font-size:13px;color:#ffe699}
-.cardItem small{display:block;font-size:11.5px;color:#bfd0c3}
-.miniBtn{padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:#264033;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
-.miniBtn.go{background:#73aa5c;color:#0c140e;border:0}
-.meter{height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:3px 0 9px}
-.meterFill{height:100%;background:linear-gradient(90deg,#73aa5c,#f5d376)}
-.notice{font-size:12px;color:#ffe08c;margin-top:6px;min-height:16px;word-break:break-word}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a17;color:#f5f5f2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:pan-x pan-y}
+#game{position:fixed;inset:0;overflow:hidden}
+#game canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:5;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 110px)}
+.pill,.panel{background:rgba(12,22,19,.78);border:1px solid #ffffff24;backdrop-filter:blur(10px);border-radius:14px;padding:9px 12px}
+.pill{font-size:13px}
+#brand{font-weight:800;letter-spacing:.4px}
+#quality{color:#e6d5a1}
+#accountOpen{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(65px + env(safe-area-inset-top));z-index:8;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wallet{position:absolute;top:calc(65px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:8;font-weight:bold;display:none}
+#help{position:absolute;right:14px;top:115px;z-index:5;max-width:220px;font-size:12px;line-height:1.4}
+#bottom{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));z-index:5;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.controls{pointer-events:auto;display:grid;grid-template-columns:56px 56px 56px;grid-template-rows:56px 56px 56px;gap:6px;touch-action:none;user-select:none}
+.control{border:1px solid #ffffff55;border-radius:16px;background:rgba(15,27,23,.78);color:white;font-size:22px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px #0005;padding:0}
+.control:active,.control.active{background:rgba(116,161,102,.9)}
+#up{grid-column:2;grid-row:1}
+#left{grid-column:1;grid-row:2}
+#stop{grid-column:2;grid-row:2;font-size:12px}
+#right{grid-column:3;grid-row:2}
+#down{grid-column:2;grid-row:3}
+#status{pointer-events:auto;margin-left:12px;max-width:270px;font-size:12px}
+#settings{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;pointer-events:auto;max-width:210px;font-size:13px}
+#settings label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:7px 0}
+select{background:#17231e;color:#fff;border:1px solid #53665a;border-radius:8px;padding:6px}
+#avatarBtn{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom));z-index:7;background:#17231e;color:white;border:1px solid #ffffff55;padding:10px;border-radius:12px}
+#avatarPanel{position:absolute;left:12px;bottom:12px;z-index:7;display:none;max-width:220px;max-height:55vh;overflow:auto;font-size:13px}
+#avatarPanel label{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+#avatarPanel select{margin-left:8px}
+#loading{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:linear-gradient(#17231c,#263a2b)}
+#loading .box{max-width:420px}
+#loading h1{font-size:28px;margin:0 0 8px}
+#loading p{color:#d1d9d0}
+#loadingError{display:none;color:#ffd0a8;font-size:13px;margin-top:14px;overflow-wrap:anywhere}
+#account{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:#040a07d9;backdrop-filter:blur(12px);padding:18px}
+#account .card{width:min(440px,100%);max-height:90vh;overflow:auto;background:#14241b;border:1px solid #6c8a70;border-radius:20px;padding:22px;box-shadow:0 20px 60px #0008}
+#account input,#account button{width:100%;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #526c59;background:#20352a;color:white;font:inherit}
+#account button.primary{background:#6b965d;border-color:#6b965d;font-weight:700}
+#account small{color:#c0cfc3}
+#accountMsg{font-size:13px;color:#f4d6a0;margin-top:8px;overflow-wrap:anywhere}
+#accountSessionBox{font-size:13px;color:#d6e8d8;background:#1a2d22;border:1px solid #486350;border-radius:10px;padding:10px;margin:8px 0;display:none}
+#logoutBtn{background:#382624!important;border-color:#7d524d!important;display:none}
+#accountClose{background:transparent!important}
+@media(max-width:650px){
+ #help{top:112px;right:12px;max-width:155px;font-size:11px}
+ #bottom{bottom:calc(10px + env(safe-area-inset-bottom))}
+ .controls{grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px}
+ .control{border-radius:14px}
+ #status{max-width:145px;font-size:11px}
+ .pill{padding:7px 9px;font-size:12px}
+ #settings{max-width:175px;padding:8px;font-size:12px}
+}
+@media(orientation:landscape){
+ #bottom{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:50%;transform:translateY(50%);width:auto;flex-direction:column;align-items:flex-end;gap:10px}
+ .controls{grid-template-columns:50px 50px 50px;grid-template-rows:50px 50px 50px}
+ #status{margin:0;max-width:180px}
+ #settings{left:calc(12px + env(safe-area-inset-left));right:auto}
+ #avatarBtn{bottom:calc(90px + env(safe-area-inset-bottom))}
+ #help{top:calc(62px + env(safe-area-inset-top));max-width:min(200px,32vw)}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #help{max-width:140px}
+ #status{max-width:40vw}
+ .controls{grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px 46px}
+}
 </style>
 </head>
 <body>
-<div id="world"></div>
+<div id="game"></div>
 
-<div id="topHUD">
- <div id="topRow">
-  <div class="chipGroup">
-   <div class="pill">🌿 EDEN LIFE 3D</div>
-   <div class="pill" id="regionBadge">📍 Garden of Eden</div>
-   <div class="pill gold">✦ <span id="balVal">500,000</span> Biblico</div>
-  </div>
-  <div class="chipGroup">
-   <button class="pill gold btn" id="btnProfile" type="button">👤 <span id="hudHandle">@pilgrim</span></button>
-   <button class="pill btn" id="btnMap" type="button">🗺️ Kingdoms & Map</button>
-   <button class="pill emerald btn" id="btnMissions" type="button">💰 Hunts & Quests</button>
-   <button class="pill btn" id="btnSocial" type="button">💬 Social & Gifts</button>
-  </div>
+<div id="top">
+ <div class="pill" id="brand">🌿 EDEN LIFE</div>
+ <div class="pill" id="quality">3D WORLD · LOADING</div>
+ <div class="pill">Biblico: <strong id="topBiblico">0</strong></div>
+</div>
+
+<button id="accountOpen">Account / Sign in</button>
+<div class="panel" id="wallet">Biblico: <span id="walletValue">0</span></div>
+<div class="panel" id="help">Drag the world to turn the camera. Hold the direction buttons to walk. Keyboard: WASD or arrow keys.</div>
+
+<div id="bottom">
+ <div class="controls" aria-label="Movement controls">
+  <button class="control" id="up" aria-label="Walk forward">▲</button>
+  <button class="control" id="left" aria-label="Walk left">◀</button>
+  <button class="control" id="stop">STOP</button>
+  <button class="control" id="right" aria-label="Walk right">▶</button>
+  <button class="control" id="down" aria-label="Walk backward">▼</button>
  </div>
-
- <div id="upperChat" class="glass">
-  <div id="chatHead">
-   <span>🌐 Global Live Chat (<span id="onlinePeers">1</span> online)</span>
-   <span id="chatToggleText">Hide</span>
-  </div>
-  <div id="chatBody">
-   <div id="chatFeed" aria-live="polite"></div>
-   <form id="chatForm">
-    <input id="chatInput" maxlength="160" placeholder="Message players worldwide…">
-    <button id="chatSend" type="submit">Send</button>
-   </form>
-  </div>
- </div>
+ <div class="panel" id="status" aria-live="polite">Ready · Garden</div>
 </div>
 
-<div id="camStack" class="glass" aria-label="Camera modes">
- <button class="camBtn" data-mode="above" type="button">🏔️<span>Above</span></button>
- <button class="camBtn active" data-mode="inside" type="button">🧍<span>Inside</span></button>
- <button class="camBtn" data-mode="eyes" type="button">👁️<span>Eyes</span></button>
+<div class="panel" id="settings">
+ <label>Graphics
+  <select id="qualitySelect">
+   <option value="low">Low</option>
+   <option value="medium" selected>Medium</option>
+   <option value="high">High</option>
+  </select>
+ </label>
+ <label>Shadows <input id="shadowToggle" type="checkbox" checked></label>
 </div>
 
-<div id="pad" aria-label="Walk pad">
- <button id="dN" class="dir" type="button">▲</button>
- <button id="dW" class="dir" type="button">◀</button>
- <button id="dStop" class="dir" type="button">STOP</button>
- <button id="dE" class="dir" type="button">▶</button>
- <button id="dS" class="dir" type="button">▼</button>
+<div class="panel" id="avatarPanel">
+ <strong>Character style</strong>
+ <label>Skin
+  <select id="skinPick">
+   <option value="#b9815e">Warm</option>
+   <option value="#d5a17b">Light</option>
+   <option value="#754b35">Deep</option>
+  </select>
+ </label>
+ <label>Clothing
+  <select id="clothPick">
+   <option value="#8eab83">Sage</option>
+   <option value="#7e91ad">Blue</option>
+   <option value="#b28c55">Sand</option>
+   <option value="#8f6b7c">Rose</option>
+  </select>
+ </label>
+ <label>Hair
+  <select id="hairPick">
+   <option value="#5b4739">Brown</option>
+   <option value="#241d19">Black</option>
+   <option value="#a47b4e">Light brown</option>
+  </select>
+ </label>
+ <button id="avatarClose">Close</button>
 </div>
+<button id="avatarBtn">Avatar</button>
 
-<div id="actionDock">
- <button id="rideBtn" class="actBtn" type="button">🐎 Ride / Drive (F)</button>
- <button id="interactBtn" class="actBtn highlight" type="button">✨ Interact (E)</button>
-</div>
-
-<div id="promptBar" class="glass">Loading 3D world… Walk to a Farm Plot, Cooking Hearth, Animal Pen, or House Lift and press E!</div>
-
-<!-- Profile, Needs & Account Modal -->
-<div id="profileModal" class="modal" style="display:flex">
- <div class="sheet glass">
-  <h2>👤 Explorer Profile & Account</h2>
-  <p id="acctStatus">Sign in with Google or email to claim & sync your 500,000 Biblico welcome bonus. Your email stays private.</p>
-
-  <label style="font-size:12px;color:#cfe0d3">Public Handle (@username)</label>
-  <div class="rowFlex">
-   <input id="handleField" maxlength="20" placeholder="e.g. eden_keeper">
-   <button id="saveHandleBtn" class="primary" style="width:auto;white-space:nowrap" type="button">Save</button>
-  </div>
-
-  <div style="font-size:12px;color:#d6e4d9;margin-top:8px">
-   <div>Hunger / Fullness: <strong id="valHunger">86</strong>%</div>
-   <div class="meter"><div id="barHunger" class="meterFill" style="width:86%"></div></div>
-   <div>Energy & Rest: <strong id="valEnergy">90</strong>%</div>
-   <div class="meter"><div id="barEnergy" class="meterFill" style="width:90%"></div></div>
-   <div>Hygiene & Comfort: <strong id="valHygiene">88</strong>%</div>
-   <div class="meter"><div id="barHygiene" class="meterFill" style="width:88%"></div></div>
-  </div>
-
-  <button id="googleBtn" class="google full" type="button">G · Continue with Google</button>
-  <button id="guestBtn" class="full" type="button">⏳ Start 3-Day Guest Pass</button>
-  <input id="emailField" type="email" placeholder="Sign-in Email (kept private)" autocomplete="email">
-  <input id="passField" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
-  <div class="rowFlex">
-   <button id="signInBtn" class="primary" type="button">Sign In</button>
-   <button id="signUpBtn" type="button">Sign Up (+500,000)</button>
-  </div>
-  <button id="claimBonusBtn" class="full" type="button">Claim 500,000 Welcome Bonus</button>
-  <button id="logoutBtn" class="ghost full" type="button" style="display:none">Sign Out</button>
-  <div id="authNotice" class="notice"></div>
-  <button id="closeProfile" class="ghost full" type="button">Close</button>
+<div id="account">
+ <div class="card">
+  <h2>🌿 Eden Life</h2>
+  <p>Enter as a guest or create a permanent account.</p>
+  <div id="accountSessionBox"></div>
+  <button class="primary" id="guestBtn">Continue as Guest</button>
+  <hr>
+  <input id="regName" placeholder="Display name" autocomplete="name">
+  <input id="regEmail" type="email" placeholder="Email" autocomplete="email">
+  <input id="regPass" type="password" placeholder="Password (at least 8 characters)" autocomplete="new-password">
+  <button class="primary" id="registerBtn">Create account</button>
+  <button id="loginBtn">Sign in with email</button>
+  <button id="googleBtn">Continue with Google</button>
+  <button id="logoutBtn">Sign out</button>
+  <small>Permanent accounts are eligible for a one-time 500,000 Biblico welcome bonus after secure server verification. Guest accounts do not receive it.</small>
+  <div id="accountMsg" aria-live="polite"></div>
+  <button id="accountClose">Return to world</button>
  </div>
 </div>
 
-<!-- Kingdoms & Biblical Locations Map Modal -->
-<div id="mapModal" class="modal">
- <div class="sheet glass">
-  <h2>🗺️ Kingdoms, Villages & Lands</h2>
-  <p>Travel across rivers, timber bridges, deserts, caverns, and ancient kingdoms.</p>
-  <div id="mapList"></div>
-  <button id="closeMap" class="ghost full" type="button">Close</button>
+<div id="loading">
+ <div class="box">
+  <h1>EDEN LIFE</h1>
+  <p id="loadingText">Preparing Eden Life terrain and environment…</p>
+  <div id="loadingError"></div>
  </div>
 </div>
 
-<!-- Hunts, Missions & Explorations Modal -->
-<div id="missionsModal" class="modal">
- <div class="sheet glass">
-  <h2>💰 Hunts, Missions & Explorations</h2>
-  <p>Complete expeditions or tend farms, hearths, and animal pens for huge Biblico rewards.</p>
-  <div id="missionsList"></div>
-  <div id="missionNotice" class="notice"></div>
-  <button id="closeMissions" class="ghost full" type="button">Close</button>
- </div>
-</div>
+<script type="module">
+'use strict';
 
-<!-- Social Handle & Gifts Modal -->
-<div id="socialModal" class="modal">
- <div class="sheet glass">
-  <h2>💬 Player Chat, Gifts & Biblico Transfers</h2>
-  <p>Send messages, gifts, or Biblico directly to any `@handle` in real time.</p>
-  <label style="font-size:12px;color:#cfe0d3">Recipient Handle</label>
-  <input id="giftHandleInput" value="@adam_eden" placeholder="@username">
-  <label style="font-size:12px;color:#cfe0d3">Send Biblico Amount</label>
-  <div class="rowFlex">
-   <input id="giftBiblicoInput" type="number" min="100" step="100" value="5000">
-   <button id="sendBiblicoBtn" class="primary" style="width:auto;white-space:nowrap" type="button">Send Biblico</button>
-  </div>
-  <div class="rowFlex">
-   <button id="giftOliveBtn" class="miniBtn go" style="flex:1" type="button">🌿 Gift Olive Branch (1,000)</button>
-   <button id="giftFeastBtn" class="miniBtn go" style="flex:1" type="button">🍞 Gift Royal Feast (2,500)</button>
-  </div>
-  <div id="socialNotice" class="notice"></div>
-  <button id="closeSocial" class="ghost full" type="button">Close</button>
- </div>
-</div>
+const $ = id => document.getElementById(id);
+const host = $('game');
+const loading = $('loading');
+const loadingText = $('loadingText');
+const loadingError = $('loadingError');
+const statusBox = $('status');
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
-(function () {
- const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1';
- const APPWRITE_PROJECT = '6b0c8a13000258d6959b';
- const REWARD_FUNCTION_ID = '6b0d9326002c4bf99b7c';
- const MULTIPLAYER_WS_URL = '';
- const WELCOME_BONUS = 500000;
+const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT = '6b0c8a13000258d6959b';
+const REWARD_FUNCTION_ID = '6b0d9326002c4bf99b7c';
 
- const KINGDOMS = [
-  { id: 'eden', name: 'Garden of Eden', desc: 'Interactive farm plots, animal pens, orchards & springs', x: -28, z: 26 },Timber bridges over flowing rivers & fishing banks', x: 0, z: 0 },
-  { id: 'bethlehem', name: 'Bethlehem Village', desc: 'Multi-story houses with lifts, kitchens, toilets & inn', x: 26, z: 24 },
-  { id: 'jerusalem', name: 'Jerusalem & Temple', desc: 'Grand temple, smithy, carpentry, market & rides', x: 30, z: -26 },
-  { id: 'judah', name: 'Kingdom of Judah', desc: 'Vineyards, stone watchtowers & caravan crossroads', x: 56, z: 12 },
-  { id: 'israel', name: 'Kingdom of Israel', desc: 'Northern pastures, olive presses & hill towns', x: 54, z: -38 },
-  { id: 'assyria', name: 'Assyria & Nineveh', desc: 'Fortified brick gates, river barges & royal chariots', x: -58, z: 32 },
-  { id: 'babylon', name: 'Babylon Gardens', desc: 'Terraced marble courts, canals & artisan stalls', x: -56, z: -2 },
-  { id: 'egypt', name: 'Egypt & Sinai Desert', desc: 'Golden desert dunes, oasis palms & limestone monuments', x: -50, z: -42 },
-  { id: 'caverns', name: 'Echoing Caverns', desc: 'Stone cave arch & mineral crystal chambers', x: -6, z: -52 }
- ];
+let THREE, scene, camera, renderer, player, clock;
+let waterTexture = null;
+let quality = 'medium';
+let shadowOn = true;
+let cameraYaw = 0;
+let cameraPitch = 0.25;
+let dragging = false;
+let lastPointerX = 0;
+let lastPointerY = 0;
+let lastMoveStatus = 0;
+const keys = new Set();
+const activePointers = new Map();
+const obstacleColliders = [];
+const animals = [];
+const PLAYER_RADIUS = 0.5;
+const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
- const QUEST_LIST = [
-  { title: 'Royal Caravan & Bridge Escort', desc: 'Guard merchant wagons across the river kingdoms', pay: 250000 },
-  { title: 'Wilderness Stag & Lion Hunt', desc: 'Track rare beasts across Judah and Sinai', pay: 450000 },
-  { title: 'Nineveh & Babylon Ruins Exploration', desc: 'Chart ancient arches, caverns & hidden relics', pay: 800000 },
-  { title: 'Sovereign Harvest & Feast Contract', desc: 'Supply grains, cooked bread & livestock to Jerusalem', pay: 1200000 }
- ];
+function terrainHeight(x,z){
+ return Math.sin(x*.055)*2.2
+  + Math.cos(z*.045)*1.8
+  + Math.sin((x+z)*.025)*3.1
+  + Math.sin(x*.11+z*.07)*.65
+  + Math.max(0,Math.abs(x)-58)*.055
+  + Math.max(0,Math.abs(z)-58)*.035;
+}
 
- const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
- const host = document.getElementById('world');
- const promptBar = document.getElementById('promptBar');
+function createProceduralTexture(kind){
+ const canvas = document.createElement('canvas');
+ canvas.width = 256;
+ canvas.height = 256;
+ const ctx = canvas.getContext('2d');
+ const img = ctx.createImageData(256,256);
+ const d = img.data;
 
- function riverX(z) { return Math.sin(z * 0.03) * 11; }
- function eastRiverZ(x) { return 4 + Math.cos(x * 0.035) * 7; }
-
- const BRIDGES = [
-  { x: riverX(-18), z: -18, len: 16, w: 4.4 },
-  { x: riverX(18), z: 18, len: 16, w: 4.4 },
-  { x: 42, z: eastRiverZ(42), len: 4.4, w: 14 }
- ];
-
- function isOnBridge(x, z) {
-  return BRIDGES.some(b => Math.abs(x - b.x) <= b.len * 0.48 && Math.abs(z - b.z) <= b.w * 0.48);
- }
-
- function terrainY(x, z) {
-  const dMain = Math.abs(x - riverX(z));
-  const dipMain = dMain < 5.6 ? -(1 - dMain / 5.6) * 1.45 : 0;
-  const dEast = (x > 16) ? Math.abs(z - eastRiverZ(x)) : 99;
-  const dipEast = dEast < 4.5 ? -(1 - dEast / 4.5) * 1.2 : 0;
-  const hills = Math.sin(x * 0.042) * 1.8 + Math.cos(z * 0.042) * 1.6 + Math.sin((x + z) * 0.02) * 2.1;
-  let flat = 1;
-  for (const k of KINGDOMS) {
-   const d = Math.hypot(x - k.x, z - k.z);
-   if (d < 15) flat = Math.min(flat, clamp((d - 7) / 8, 0, 1));
-  }
-  let y = hills * flat + dipMain * flat + dipEast * flat;
-  if (isOnBridge(x, z)) y = Math.max(y, 0.36);
-  return y;
- }
-
- // State (500,000 Biblico default)
- let myHandle = localStorage.getItem('eden_handle') || 'pilgrim';
- const savedBal = Number(localStorage.getItem('eden_biblico') || String(WELCOME_BONUS));
- let biblico = Number.isFinite(savedBal) && savedBal >= WELCOME_BONUS ? savedBal : WELCOME_BONUS;
- let needs = { hunger: 86, energy: 90, hygiene: 88 };
- let camMode = 'inside';
- let camYaw = 0, camPitch = 0.28;
- let activeRide = null;
- let floorOffsetY = 0;
- const peerId = 'p_' + Math.random().toString(36).slice(2, 8);
-
- function setHandle(raw) {
-  const clean = String(raw || '').trim().replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 20);
-  myHandle = clean.length >= 3 ? clean : 'pilgrim';
-  localStorage.setItem('eden_handle', myHandle);
-  document.getElementById('hudHandle').textContent = '@' + myHandle;
-  document.getElementById('handleField').value = myHandle;
- }
-
- function setBiblico(val) {
-  biblico = Math.max(0, Math.floor(Number(val) || 0));
-  localStorage.setItem('eden_biblico', String(biblico));
-  document.getElementById('balVal').textContent = biblico.toLocaleString();
- }
-
- function updateNeedsUI() {
-  document.getElementById('valHunger').textContent = Math.round(needs.hunger);
-  document.getElementById('barHunger').style.width = clamp(needs.hunger, 0, 100) + '%';
-  document.getElementById('valEnergy').textContent = Math.round(needs.energy);
-  document.getElementById('barEnergy').style.width = clamp(needs.energy, 0, 100) + '%';
-  document.getElementById('valHygiene').textContent = Math.round(needs.hygiene);
-  document.getElementById('barHygiene').style.width = clamp(needs.hygiene, 0, 100) + '%';
- }
-
- // 3D World References
- let THREE = window.THREE || null;
- let scene = null, camera = null, renderer = null, waterTex = null;
- let player = null, playerLimbs = null;
- const colliders = [];
- const buildings = [];
- const farmPlots = [];
- const hearths = [];
- const animalPens = [];
- const animals = [];
- const villagers = [];
- const rides = [];
- const orbs = [];
- const remotePeers = new Map();
- let cropMat = null, ripeMat = null;
-
- function makeTex(kind) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const ctx = c.getContext('2d');
-  const img = ctx.createImageData(256, 256);
-  for (let y = 0; y < 256; y++) {
-   for (let x = 0; x < 256; x++) {
-    const i = (y * 256 + x) * 4, u = x / 256, v = y / 256;
-    if (kind === 'grass') {
-     const n = 0.86 + Math.sin(u * 31.4) * Math.cos(v * 31.4) * 0.14;
-     img.data[i] = clamp(96 * n, 0, 255); img.data[i + 1] = clamp(138 * n, 0, 255); img.data[i + 2] = clamp(74 * n, 0, 255);
-    } else if (kind === 'bark') {
-     const n = 0.72 + Math.sin(u * 94 + Math.sin(v * 25) * 3) * 0.28;
-     img.data[i] = clamp(102 * n, 0, 255); img.data[i + 1] = clamp(72 * n, 0, 255); img.data[i + 2] = clamp(48 * n, 0, 255);
-    } else if (kind === 'plank') {
-     const p = (y % 64 < 3) ? 0.56 : 1;
-     img.data[i] = clamp(136 * p, 0, 255); img.data[i + 1] = clamp(96 * p, 0, 255); img.data[i + 2] = clamp(60 * p, 0, 255);
-    } else if (kind === 'soil') {
-     const furrow = (x % 32 < 6) ? 0.65 : 1.0;
-     img.data[i] = clamp(94 * furrow, 0, 255); img.data[i + 1] = clamp(64 * furrow, 0, 255); img.data[i + 2] = clamp(42 * furrow, 0, 255);
-    } else {
-     const w = 0.5 + (Math.sin(u * 37.7 + v * 18.8) + Math.cos(v * 50 - u * 25)) * 0.25;
-     img.data[i] = clamp(40 + w * 92, 0, 255); img.data[i + 1] = clamp(132 + w * 88, 0, 255); img.data[i + 2] = clamp(168 + w * 70, 0, 255);
-    }
-    img.data[i + 3] = 255;
+ for(let y=0;y<256;y++){
+  for(let x=0;x<256;x++){
+   const idx = (y*256+x)*4;
+   const nx = x / 256;
+   const ny = y / 256;
+   if(kind === 'ground'){
+    const n = Math.sin(nx*25.13)*Math.cos(ny*25.13)*0.35
+     + Math.sin((nx+ny)*50.26)*0.25
+     + ((Math.sin(x*12.9898+y*78.233)*43758.5453)%1);
+    const v = clamp(0.85 + n*0.18, 0.65, 1.15);
+    d[idx]   = clamp(102*v, 0, 255);
+    d[idx+1] = clamp(136*v, 0, 255);
+    d[idx+2] = clamp(78*v,  0, 255);
+    d[idx+3] = 255;
+   }else if(kind === 'bark'){
+    const streak = Math.sin(nx*94.2 + Math.sin(ny*18.8)*3.2)*0.5 + 0.5;
+    const fine = Math.sin(ny*125.6 + nx*25.1)*0.2;
+    const v = 0.72 + streak*0.32 + fine*0.12;
+    d[idx]   = clamp(112*v, 0, 255);
+    d[idx+1] = clamp(82*v,  0, 255);
+    d[idx+2] = clamp(58*v,  0, 255);
+    d[idx+3] = 255;
+   }else{
+    const w1 = Math.sin(nx*37.7 + ny*18.8);
+    const w2 = Math.cos(ny*50.2 - nx*25.1);
+    const shimmer = clamp(0.5 + (w1+w2)*0.25, 0, 1);
+    d[idx]   = clamp(52 + shimmer*95, 0, 255);
+    d[idx+1] = clamp(138 + shimmer*82, 0, 255);
+    d[idx+2] = clamp(168 + shimmer*70, 0, 255);
+    d[idx+3] = 235;
    }
   }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  if (kind === 'grass') tex.repeat.set(42, 42);
-  if (kind === 'bark') tex.repeat.set(2, 4);
-  if (kind === 'plank') tex.repeat.set(3, 2);
-  if (kind === 'soil') tex.repeat.set(2, 2);
-  if (kind === 'water') tex.repeat.set(3, 30);
-  return tex;
+ }
+ ctx.putImageData(img,0,0);
+ const tex = new THREE.CanvasTexture(canvas);
+ tex.wrapS = THREE.RepeatWrapping;
+ tex.wrapT = THREE.RepeatWrapping;
+ tex.colorSpace = THREE.SRGBColorSpace;
+ if(kind === 'ground'){
+  tex.repeat.set(34,34);
+ }else if(kind === 'bark'){
+  tex.repeat.set(2,4);
+ }else{
+  tex.repeat.set(3,28);
+ }
+ return tex;
+}
+
+async function startGame(){
+ try{
+  loadingText.textContent = 'Loading the 3D world…';
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  initWorld();
+  setupMovement();
+  setupAvatar();
+  setupSettings();
+  resizeWorld();
+  window.addEventListener('resize',resizeWorld);
+  clock = new THREE.Clock();
+  loading.style.display = 'none';
+  animate();
+  checkExistingSession();
+ }catch(error){
+  console.error('Eden Life startup error:',error);
+  loadingText.textContent = 'Eden Life could not start.';
+  loadingError.style.display = 'block';
+  loadingError.textContent = 'Check your internet connection, then reload. Details: ' + (error?.message || error);
+ }
+}
+
+function initWorld(){
+ scene = new THREE.Scene();
+ scene.background = new THREE.Color(0x9ac6d8);
+ scene.fog = new THREE.FogExp2(0x9ac6d8, 0.0052);
+
+ camera = new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,350);
+ renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.35));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled = true;
+ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace = THREE.SRGBColorSpace;
+ renderer.toneMapping = THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure = 1.05;
+ host.appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xdff4ff,0x49623b,2.15));
+
+ const sun = new THREE.DirectionalLight(0xfff2d6,3.1);
+ sun.position.set(-45,65,35);
+ sun.castShadow = true;
+ sun.shadow.mapSize.set(1024,1024);
+ sun.shadow.bias = -0.0005;
+ sun.shadow.camera.left = -75;
+ sun.shadow.camera.right = 75;
+ sun.shadow.camera.top = 75;
+ sun.shadow.camera.bottom = -75;
+ scene.add(sun);
+ scene.add(sun.target);
+
+ makeTerrain();
+ makeRiver();
+ makePlants();
+ makeAnimals();
+ makePlayer();
+ makeSkyDetails();
+ setQuality('medium');
+}
+
+function makeTerrain(){
+ const groundTex = createProceduralTexture('ground');
+ const geo = new THREE.PlaneGeometry(260,260,130,130);
+ geo.rotateX(-Math.PI/2);
+ const pos = geo.attributes.position;
+ const colors = new Float32Array(pos.count * 3);
+ const cLow = new THREE.Color(0x5b7d46);
+ const cMid = new THREE.Color(0x749456);
+ const cHigh = new THREE.Color(0x8e9b7a);
+ const tmp = new THREE.Color();
+
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i), z=pos.getZ(i);
+  const y=terrainHeight(x,z);
+  pos.setY(i,y);
+  const hNorm = clamp((y + 3) / 11, 0, 1);
+  if(hNorm < 0.55){
+   tmp.copy(cLow).lerp(cMid, hNorm / 0.55);
+  }else{
+   tmp.copy(cMid).lerp(cHigh, (hNorm - 0.55) / 0.45);
+  }
+  colors[i*3] = tmp.r;
+  colors[i*3+1] = tmp.g;
+  colors[i*3+2] = tmp.b;
+ }
+ geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+ geo.computeVertexNormals();
+
+ const ground = new THREE.Mesh(
+  geo,
+  new THREE.MeshStandardMaterial({
+   map: groundTex,
+   vertexColors: true,
+   roughness: 0.94,
+   metalness: 0.02
+  })
+ );
+ ground.receiveShadow = true;
+ scene.add(ground);
+}
+
+function makeRibbon(points,width,color,options={}){
+ const curve = new THREE.CatmullRomCurve3(
+  points.map(p=>new THREE.Vector3(p[0],0,p[1]))
+ );
+ const segments=180, verts=[], indices=[];
+ for(let i=0;i<=segments;i++){
+  const t=i/segments;
+  const pt=curve.getPoint(t);
+  const tangent=curve.getTangent(t);
+  const perp=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+  for(const side of [-1,1]){
+   const x=pt.x+perp.x*width*.5*side;
+   const z=pt.z+perp.z*width*.5*side;
+   verts.push(x,terrainHeight(x,z)+.13,z);
+  }
+ }
+ for(let i=0;i<segments;i++){
+  const a=i*2,b=a+1,c=a+2,d=a+3;
+  indices.push(a,c,b,b,c,d);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ geo.setIndex(indices);
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+  color,
+  map: options.map ?? null,
+  roughness:options.roughness ?? 1,
+  metalness:options.metalness ?? 0,
+  transparent:options.transparent ?? false,
+  opacity:options.opacity ?? 1,
+  side:THREE.DoubleSide
+ }));
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+}
+
+function makeRiver(){
+ waterTexture = createProceduralTexture('water');
+ const points=[[-4,-120],[8,-80],[23,-45],[15,-10],[4,25],[18,65],[32,120]];
+ makeRibbon(points,17.5,0x8e9d72,{roughness:.96});
+ makeRibbon(points,12.2,0xffffff,{
+  map: waterTexture,
+  roughness: 0.16,
+  metalness: 0.25,
+  transparent: true,
+  opacity: 0.9
+ });
+ makeRibbon([[-34,-105],[-26,-60],[-18,-20],[-27,40],[-38,110]],3.2,0xb5a17b,{roughness:.95});
+}
+
+function makePlants(){
+ obstacleColliders.length = 0;
+
+ const dummy = new THREE.Object3D();
+ const tempColor = new THREE.Color();
+ const barkTex = createProceduralTexture('bark');
+
+ /* 1. Trees: InstancedMesh for trunks + InstancedMesh for multi-cluster crowns */
+ const treePlacements = [];
+ for(let i=0;i<115;i++){
+  const x=(Math.random()-.5)*220;
+  const z=(Math.random()-.5)*220;
+  if(Math.abs(x)<13 && Math.abs(z)<16) continue;
+  if(Math.abs(x-(10+Math.sin(z*.025)*16))<14) continue;
+
+  const h=3.1+Math.random()*1.8;
+  const y=terrainHeight(x,z);
+  const trunkRadius=.38;
+  treePlacements.push({x,y,z,h,trunkRadius});
+  obstacleColliders.push({x,z,radius:trunkRadius,kind:'tree'});
  }
 
- function makeHumanoid({ skin = 0xc48c67, shirt = 0x739d6b, pants = 0x3b4854, hair = 0x453225 }) {
-  const group = new THREE.Group();
-  const skinM = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.72 });
-  const shirtM = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.85 });
-  const pantsM = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.9 });
-  const hairM = new THREE.MeshStandardMaterial({ color: hair, roughness: 0.8 });
+ const trunkGeo = new THREE.CylinderGeometry(.21,.44,1,9);
+ trunkGeo.translate(0,.5,0);
+ const trunkMat = new THREE.MeshStandardMaterial({map:barkTex,color:0x8c694d,roughness:0.95});
+ const trunksMesh = new THREE.InstancedMesh(trunkGeo,trunkMat,treePlacements.length);
+ trunksMesh.castShadow = true;
+ trunksMesh.receiveShadow = true;
 
-  const torso = new THREE.Mesh(
-   typeof THREE.CapsuleGeometry === 'function'
-    ? new THREE.CapsuleGeometry(0.24, 0.54, 6, 10)
-    : new THREE.CylinderGeometry(0.24, 0.26, 0.9, 10),
-   shirtM
-  );
-  torso.position.y = 1.32; torso.castShadow = true;
-  group.add(torso);
+ const clustersPerTree = 5;
+ const crownCount = treePlacements.length * clustersPerTree;
+ const crownGeo = new THREE.IcosahedronGeometry(1.75,2);
+ const crownMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88,flatShading:false});
+ const crownsMesh = new THREE.InstancedMesh(crownGeo,crownMat,crownCount);
+ crownsMesh.castShadow = true;
+ crownsMesh.receiveShadow = true;
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), skinM);
-  head.position.y = 1.9; head.castShadow = true;
-  group.add(head);
+ const leafPalette = [0x2d583a,0x3f7342,0x588246,0x274e35];
+ let crownIdx = 0;
 
-  const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.212, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), hairM);
-  hairMesh.position.set(0, 1.93, -0.02); hairMesh.rotation.x = -0.1;
-  group.add(hairMesh);
+ treePlacements.forEach((t,idx)=>{
+  dummy.position.set(t.x,t.y,t.z);
+  dummy.rotation.set(0,Math.random()*Math.PI*2,0);
+  dummy.scale.set(1,t.h,1);
+  dummy.updateMatrix();
+  trunksMesh.setMatrixAt(idx,dummy.matrix);
 
-  const limbs = [];
-  for (const s of [-1, 1]) {
-   const arm = new THREE.Group(); arm.position.set(s * 0.32, 1.54, 0);
-   const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.62, 8), shirtM); sl.position.y = -0.29; sl.castShadow = true;
-   arm.add(sl); group.add(arm); limbs.push({ pivot: arm, phase: s * Math.PI });
-
-   const leg = new THREE.Group(); leg.position.set(s * 0.125, 0.86, 0);
-   const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.82, 8), pantsM); tr.position.y = -0.39; tr.castShadow = true;
-   leg.add(tr); group.add(leg); limbs.push({ pivot: leg, phase: s * Math.PI + Math.PI * 0.5 });
-  }
-  return { group, limbs };
- }
-
- function build3DWorld() {
-  if (!THREE || renderer) return false;
-  try {
-   scene = new THREE.Scene();
-   scene.background = new THREE.Color(0x98c7dc);
-   scene.fog = new THREE.FogExp2(0x98c7dc, 0.0042);
-
-   camera = new THREE.PerspectiveCamera(60, Math.max(1, innerWidth) / Math.max(1, innerHeight), 0.1, 380);
-   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
-   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-   renderer.setSize(innerWidth, innerHeight);
-   renderer.shadowMap.enabled = true;
-   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-   renderer.outputColorSpace = THREE.SRGBColorSpace;
-   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-   host.innerHTML = '';
-   host.appendChild(renderer.domElement);
-  } catch (err) {
-   promptBar.textContent = 'WebGL 3D context could not start in this browser window.';
-   return false;
-  }
-
-  scene.add(new THREE.HemisphereLight(0xe5f6ff, 0x4b673c, 2.05));
-  const sun = new THREE.DirectionalLight(0xfff2d2, 3.0);
-  sun.position.set(-50, 70, 40);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  scene.add(sun);
-
-  const plankMat = new THREE.MeshStandardMaterial({ map: makeTex('plank'), roughness: 0.85 });
-
-  // 3D Terrain
-  const tGeo = new THREE.PlaneGeometry(280, 280, 128, 128);
-  tGeo.rotateX(-Math.PI / 2);
-  const tPos = tGeo.attributes.position;
-  const tCols = new Float32Array(tPos.count * 3);
-  const cLush = new THREE.Color(0x739655);
-  const cSand = new THREE.Color(0xdeb976);
-  const cCave = new THREE.Color(0x69655f);
-  const tmpCol = new THREE.Color();
-
-  for (let i = 0; i < tPos.count; i++) {
-   const x = tPos.getX(i), z = tPos.getZ(i);
-   tPos.setY(i, terrainY(x, z));
-   const dDesert = Math.hypot(x + 50, z + 42);
-   const sandMix = 1 - clamp((dDesert - 22) / 16, 0, 1);
-   const dCave = Math.hypot(x + 6, z + 52);
-   const caveMix = 1 - clamp((dCave - 10) / 10, 0, 1);
-   tmpCol.copy(cLush).lerp(cSand, sandMix).lerp(cCave, caveMix);
-   tCols[i * 3] = tmpCol.r; tCols[i * 3 + 1] = tmpCol.g; tCols[i * 3 + 2] = tmpCol.b;
-  }
-  tGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
-  tGeo.computeVertexNormals();
-  const terrainMesh = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ map: makeTex('grass'), vertexColors: true, roughness: 0.94 }));
-  terrainMesh.receiveShadow = true;
-  scene.add(terrainMesh);
-
-  // 3D Rivers & Bridges
-  waterTex = makeTex('water');
-  const waterMat = new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.9 });
-
-  function buildRibbon(pts, halfW, mat, yOff = 0.2) {
-   const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-   const segs = 120, verts = [], idx = [];
-   for (let i = 0; i <= segs; i++) {
-    const t = i / segs, p = curve.getPoint(t), tan = curve.getTangent(t);
-    const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-    for (const s of [-1, 1]) {
-     const vx = p.x + perp.x * halfW * s, vz = p.z + perp.z * halfW * s;
-     verts.push(vx, terrainY(vx, vz) + yOff, vz);
-    }
-   }
-   for (let i = 0; i < segs; i++) {
-    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-    idx.push(a, c, b, b, c, d);
-   }
-   const geo = new THREE.BufferGeometry();
-   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-   geo.setIndex(idx);
-   geo.computeVertexNormals();
-   const m = new THREE.Mesh(geo, mat);
-   m.receiveShadow = true;
-   scene.add(m);
-  }
-
-  const mainRiver = [];
-  for (let z = -130; z <= 130; z += 15) mainRiver.push([riverX(z), z]);
-  buildRibbon(mainRiver, 4.8, waterMat, 0.22);
-
-  const eastRiver = [];
-  for (let x = 16; x <= 130; x += 14) eastRiver.push([x, eastRiverZ(x)]);
-  buildRibbon(eastRiver, 3.6, waterMat, 0.22);
-
-  const gravelMat = new THREE.MeshStandardMaterial({ color: 0xb9a47e, roughness: 0.96 });
-  buildRibbon([[-58, 32], [-28, 26], [riverX(18), 18], [26, 24], [56, 12]], 1.6, gravelMat, 0.06);
-  buildRibbon([[-50, -42], [-6, -52], [riverX(-18), -18], [30,-26], [54, -38]], 1.6, gravelMat, 0.06);
-
-  for (const b of BRIDGES) {
-   const grp = new THREE.Group();
-   grp.position.set(b.x, 0.44, b.z);
-   const deck = new THREE.Mesh(new THREE.BoxGeometry(b.len, 0.26, b.w), plankMat);
-   deck.castShadow = true; deck.receiveShadow = true;
-   grp.add(deck);
-   scene.add(grp);
-  }
-
-  // 3D Multi-Story Buildings with Lifts, Kitchens, Sofas & Toilets
-  function createBuilding({ name, x, z, w = 8.4, d = 7.2, wallHex = 0xeadfc8, roofHex = 0x8b4c35, dome = false, spire = false }) {
-   const grp = new THREE.Group();
-   grp.position.set(x, terrainY(x, z), z);
-
-   const wallMat = new THREE.MeshStandardMaterial({ color: wallHex, roughness: 0.88 });
-   const roofMat = new THREE.MeshStandardMaterial({ color: roofHex, roughness: 0.82 });
-   const h = 5.6, t = 0.34, doorW = 1.8, sideW = (w - doorW) * 0.5;
-
-   const floor1 = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.14, d - 0.16), plankMat);
-   floor1.position.y = 0.07; floor1.receiveShadow = true; grp.add(floor1);
-
-   const floor2 = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.16, d * 0.52), plankMat);
-   floor2.position.set(0, 2.8, -d * 0.22); floor2.receiveShadow = true; grp.add(floor2);
-
-   const liftPlatform = new THREE.Mesh(
-    new THREE.BoxGeometry(1.7, 0.18, 1.7),
-    new THREE.MeshStandardMaterial({ color: 0xb58642, metalness: 0.35, roughness: 0.5 })
+  for(let j=0;j<clustersPerTree;j++){
+   const radiusScale=(1.55+Math.random()*.6)/1.75;
+   const spread = j === 0 ? 0.25 : 1.05;
+   dummy.position.set(
+    t.x+(Math.random()-.5)*spread*1.4,
+    t.y+t.h*.76+j*.52,
+    t.z+(Math.random()-.5)*spread*1.4
    );
-   liftPlatform.position.set(w * 0.32, 0.18, d * 0.18);
-   grp.add(liftPlatform);
+   dummy.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+   dummy.scale.set(radiusScale*1.25,radiusScale*0.92,radiusScale*1.25);
+   dummy.updateMatrix();
+   crownsMesh.setMatrixAt(crownIdx,dummy.matrix);
 
-   const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), wallMat);
-   back.position.set(0, h * 0.5, -d * 0.5 + t * 0.5); back.castShadow = true; grp.add(back);
-
-   const left = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), wallMat);
-   left.position.set(-w * 0.5 + t * 0.5, h * 0.5, 0); left.castShadow = true; grp.add(left);
-
-   const right = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), wallMat);
-   right.position.set(w * 0.5 - t * 0.5, h * 0.5, 0); right.castShadow = true; grp.add(right);
-
-   const fz = d * 0.5 - t * 0.5;
-   const fL = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, t), wallMat);
-   fL.position.set(-(doorW * 0.5 + sideW * 0.5), h * 0.5, fz); fL.castShadow = true; grp.add(fL);
-
-   const fR = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, t), wallMat);
-   fR.position.set(doorW * 0.5 + sideW * 0.5, h * 0.5, fz); fR.castShadow = true; grp.add(fR);
-
-   const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, h - 2.3, t), plankMat);
-   lintel.position.set(0, 2.3 + (h - 2.3) * 0.5, fz); grp.add(lintel);
-
-   if (dome) {
-    const dm = new THREE.Mesh(new THREE.SphereGeometry(w * 0.44, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), roofMat);
-    dm.position.set(0, h, 0); dm.castShadow = true; grp.add(dm);
-   } else {
-    const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.76, 2.3, 4), roofMat);
-    rf.position.set(0, h + 1.12, 0); rf.rotation.y = Math.PI * 0.25; rf.castShadow = true; grp.add(rf);
-   }
-
-   if (spire) {
-    const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 3.0, 8), wallMat);
-    tw.position.set(-w * 0.34, h + 1.5, -d * 0.25); grp.add(tw);
-   }
-
-   const kitchenCounter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.85, 0.75), new THREE.MeshStandardMaterial({ color: 0x52565a, roughness: 0.7 }));
-   kitchenCounter.position.set(-w * 0.28, 0.425, -d * 0.3); grp.add(kitchenCounter);
-
-   const sofaBed = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 0.95), new THREE.MeshStandardMaterial({ color: 0x7c4e44, roughness: 0.85 }));
-   sofaBed.position.set(-w * 0.26, 3.12, -d * 0.25); grp.add(sofaBed);
-
-   const toiletBasin = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshStandardMaterial({ color: 0xe3e8e5, roughness: 0.35 }));
-   toiletBasin.position.set(w * 0.28, 3.22, -d * 0.3); grp.add(toiletBasin);
-
-   const lamp = new THREE.PointLight(0xffbe66, 2.1, 11);
-   lamp.position.set(0, 2.3, 0); grp.add(lamp);
-
-   scene.add(grp);
-
-   for (let wx = -w * 0.5 + 0.5; wx <= w * 0.5 - 0.5; wx += 1.4) {
-    colliders.push({ x: x + wx, z: z - d * 0.5 + 0.2, r: 0.65 });
-    if (Math.abs(wx) > doorW * 0.5 + 0.35) colliders.push({ x: x + wx, z: z + d * 0.5 - 0.2, r: 0.65 });
-   }
-   for (let wz = -d * 0.5 + 0.5; wz <= d * 0.5 - 0.5; wz += 1.4) {
-    colliders.push({ x: x - w * 0.5 + 0.2, z: z + wz, r: 0.65 });
-    colliders.push({ x: x + w * 0.5 - 0.2, z: z + wz, r: 0.65 });
-   }
-
-   buildings.push({ name, x, z, w, d, liftPlatform, liftY: 0.18, targetFloor: 0 });
+   tempColor.setHex(leafPalette[Math.floor(Math.random()*leafPalette.length)]);
+   crownsMesh.setColorAt(crownIdx,tempColor);
+   crownIdx++;
   }
+ });
 
-  createBuilding({ name: 'Eden Homestead', x: -20, z: 22, wallHex: 0xeadfc8, roofHex: 0x8b4c35 });
-  createBuilding({ name: 'Bethlehem Inn & Suites', x: 25, z: 26, w: 9.0, d: 7.6, wallHex: 0xdfd1b6, roofHex: 0x6c4c34 });
-  createBuilding({ name: 'Shepherd Church', x: 21, z: 16, w: 8.2, d: 8.0, wallHex: 0xf2ece0, roofHex: 0x566c82, spire: true });
-  createBuilding({ name: 'Jerusalem Grand Temple', x: 30, z: -26, w: 9.8, d: 8.8, wallHex: 0xf0e4ca, roofHex: 0xc99c3b, dome: true });
-  createBuilding({ name: 'Babylon Hanging Villa', x: -56, z: -2, w: 8.8, d: 7.6, wallHex: 0xe8d9be, roofHex: 0x4f7d58 });
+ trunksMesh.instanceMatrix.needsUpdate = true;
+ crownsMesh.instanceMatrix.needsUpdate = true;
+ if(crownsMesh.instanceColor) crownsMesh.instanceColor.needsUpdate = true;
+ scene.add(trunksMesh,crownsMesh);
 
-  // 3D Farm Plots
-  const soilMat = new THREE.MeshStandardMaterial({ map: makeTex('soil'), roughness: 0.95 });
-  cropMat = new THREE.MeshStandardMaterial({ color: 0x7db343, roughness: 0.8 });
-  ripeMat = new THREE.MeshStandardMaterial({ color: 0xe8b948, roughness: 0.7 });
+ /* 2. Rocks: single InstancedMesh + solid colliders */
+ const rockCount = 55;
+ const rockGeo = new THREE.DodecahedronGeometry(1,1);
+ const rockMat = new THREE.MeshStandardMaterial({color:0x7e7a70,roughness:0.92,metalness:0.04});
+ const rocksMesh = new THREE.InstancedMesh(rockGeo,rockMat,rockCount);
+ rocksMesh.castShadow = true;
+ rocksMesh.receiveShadow = true;
 
-  const farmCoords = [[-34, 24], [-34, 28], [-38, 24], [-38, 28], [18, 28], [18, 32]];
-  farmCoords.forEach(([fx, fz], idx) => {
-   const grp = new THREE.Group();
-   grp.position.set(fx, terrainY(fx, fz), fz);
-   const bed = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 2.2), soilMat);
-   bed.position.y = 0.11; bed.receiveShadow = true;
-   grp.add(bed);
+ for(let i=0;i<rockCount;i++){
+  const x=(Math.random()-.5)*205;
+  const z=(Math.random()-.5)*205;
+  if(Math.hypot(x,z-5)<4.5) continue;
+  const scale=.42+Math.random()*1.15;
+  const y=terrainHeight(x,z)+scale*.28;
+  dummy.position.set(x,y,z);
+  dummy.rotation.set(Math.random(),Math.random(),Math.random());
+  dummy.scale.set(scale*1.15,scale*.78,scale);
+  dummy.updateMatrix();
+  rocksMesh.setMatrixAt(i,dummy.matrix);
+  obstacleColliders.push({x,z,radius:scale*0.92,kind:'rock'});
+ }
+ rocksMesh.instanceMatrix.needsUpdate = true;
+ scene.add(rocksMesh);
 
-   const stalks = new THREE.Group();
-   for (let sx = -1.1; sx <= 1.1; sx += 0.55) {
-    for (let sz = -0.65; sz <= 0.65; sz += 0.65) {
-     const st = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.85, 5), cropMat);
-     st.position.set(sx, 0.55, sz);
-     stalks.add(st);
-    }
-   }
-   stalks.scale.y = 0.25;
-   grp.add(stalks);
-   scene.add(grp);
-   farmPlots.push({ id: idx + 1, x: fx, z: fz, stage: 'planted', stalks });
+ /* 3. Grass blades: single InstancedMesh */
+ const grassPlacements = [];
+ const grassPalette = [0x87a860,0x729652,0x99ac6c];
+ for(let i=0;i<160;i++){
+  const x=(Math.random()-.5)*200;
+  const z=(Math.random()-.5)*200;
+  if(Math.abs(x)<10 && Math.abs(z)<12) continue;
+  const baseY = terrainHeight(x,z);
+  for(let j=0;j<3;j++){
+   grassPlacements.push({
+    x:x+(Math.random()-.5)*.22,
+    y:baseY+.25,
+    z:z+(Math.random()-.5)*.22,
+    h:.55+Math.random()*.38,
+    rotZ:(Math.random()-.5)*.5,
+    colorHex:grassPalette[Math.floor(Math.random()*grassPalette.length)]
+   });
+  }
+ }
+
+ const bladeGeo = new THREE.ConeGeometry(.085,1,4);
+ const bladeMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+ const grassMesh = new THREE.InstancedMesh(bladeGeo,bladeMat,grassPlacements.length);
+ grassMesh.receiveShadow = true;
+
+ grassPlacements.forEach((g,idx)=>{
+  dummy.position.set(g.x,g.y,g.z);
+  dummy.rotation.set(0,0,g.rotZ);
+  dummy.scale.set(1,g.h,1);
+  dummy.updateMatrix();
+  grassMesh.setMatrixAt(idx,dummy.matrix);
+
+  tempColor.setHex(g.colorHex);
+  grassMesh.setColorAt(idx,tempColor);
+ });
+
+ grassMesh.instanceMatrix.needsUpdate = true;
+ if(grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
+ scene.add(grassMesh);
+}
+
+function makeAnimals(){
+ animals.length = 0;
+ const bodyMat = new THREE.MeshStandardMaterial({color:0x8c623f,roughness:0.85});
+ const bellyMat = new THREE.MeshStandardMaterial({color:0xd8c3a5,roughness:0.9});
+ const hoofMat = new THREE.MeshStandardMaterial({color:0x2b241f,roughness:0.95});
+ const wingMat = new THREE.MeshStandardMaterial({color:0xf4f6f7,roughness:0.75});
+
+ for(let i=0;i<7;i++){
+  const animal = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.28,.85,4,8),bodyMat);
+  body.rotation.z = Math.PI/2;
+  body.position.y = 0.78;
+  body.castShadow = true;
+  animal.add(body);
+
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),bellyMat);
+  chest.position.set(.42,0.78,0);
+  animal.add(chest);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,.42,7),bodyMat);
+  neck.position.set(.56,1.05,0);
+  neck.rotation.z = -0.45;
+  neck.castShadow = true;
+  animal.add(neck);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.22),bodyMat);
+  head.position.set(.74,1.24,0);
+  head.castShadow = true;
+  animal.add(head);
+
+  const legs = [];
+  const legCoords = [
+   [.34,0.36,.16],
+   [.34,0.36,-.16],
+   [-.34,0.36,.16],
+   [-.34,0.36,-.16]
+  ];
+  legCoords.forEach(([lx,ly,lz],idx)=>{
+   const leg = new THREE.Mesh(new THREE.CylinderGeometry(.065,.05,.72,6),hoofMat);
+   leg.position.set(lx,ly,lz);
+   leg.castShadow = true;
+   animal.add(leg);
+   legs.push({mesh:leg,phase:idx*Math.PI*0.5});
   });
 
-  // 3D Cooking Hearths
-  const hearthCoords = [[-21, 20], [24, 24], [-29, 25], [29, -21]];
-  hearthCoords.forEach(([hx, hz], idx) => {
-   const grp = new THREE.Group();
-   grp.position.set(hx, terrainY(hx, hz), hz);
-   const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.0, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0x68655e, roughness: 0.92 }));
-   ring.position.y = 0.225; ring.castShadow = true;
-   grp.add(ring);
+  const startX = -32 + i*9;
+  const startZ = -18 + (i%3)*14;
+  animal.position.set(startX,terrainHeight(startX,startZ),startZ);
+  scene.add(animal);
 
-   const fire = new THREE.Mesh(
-    new THREE.ConeGeometry(0.45, 0.75, 7),
-    new THREE.MeshStandardMaterial({ color: 0xff8c2b, emissive: 0xff5a00, emissiveIntensity: 1.1 })
+  animals.push({
+   type:'quadruped',
+   mesh:animal,
+   legs,
+   heading:Math.random()*Math.PI*2,
+   speed:1.15 + Math.random()*0.55,
+   stateTimer:1 + Math.random()*3,
+   moving:true
+  });
+ }
+
+ for(let b=0;b<5;b++){
+  const bird = new THREE.Group();
+  const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.12,.55,6),wingMat);
+  fuselage.rotation.x = Math.PI/2;
+  bird.add(fuselage);
+
+  const leftWing = new THREE.Mesh(new THREE.BoxGeometry(.65,.03,.24),wingMat);
+  leftWing.position.set(-.34,0,0);
+  bird.add(leftWing);
+
+  const rightWing = new THREE.Mesh(new THREE.BoxGeometry(.65,.03,.24),wingMat);
+  rightWing.position.set(.34,0,0);
+  bird.add(rightWing);
+
+  const angle = (b/5)*Math.PI*2;
+  bird.position.set(Math.cos(angle)*26, 18 + b*2.2, Math.sin(angle)*26);
+  scene.add(bird);
+
+  animals.push({
+   type:'bird',
+   mesh:bird,
+   leftWing,
+   rightWing,
+   orbitRadius: 22 + b*5,
+   orbitHeight: 17 + b*2.5,
+   orbitSpeed: 0.28 + b*0.04,
+   phase: b*1.3
+  });
+ }
+}
+
+function updateAnimals(dt,elapsed){
+ for(const a of animals){
+  if(a.type === 'quadruped'){
+   a.stateTimer -= dt;
+   if(a.stateTimer <= 0){
+    a.moving = !a.moving;
+    a.stateTimer = a.moving ? (2.2 + Math.random()*3.5) : (1.2 + Math.random()*2.2);
+    a.heading += (Math.random() - 0.5) * 1.8;
+   }
+   if(a.moving){
+    const vx = Math.cos(a.heading) * a.speed * dt;
+    const vz = -Math.sin(a.heading) * a.speed * dt;
+    a.mesh.position.x = clamp(a.mesh.position.x + vx, -95, 95);
+    a.mesh.position.z = clamp(a.mesh.position.z + vz, -95, 95);
+
+    for(const c of obstacleColliders){
+     const dx = a.mesh.position.x - c.x;
+     const dz = a.mesh.position.z - c.z;
+     const minD = c.radius + 0.55;
+     const dSq = dx*dx + dz*dz;
+     if(dSq < minD*minD){
+      const d = Math.sqrt(dSq) || 0.001;
+      a.mesh.position.x += (dx/d)*(minD-d);
+      a.mesh.position.z += (dz/d)*(minD-d);
+      a.heading += Math.PI * 0.65;
+     }
+    }
+
+    a.mesh.rotation.y = a.heading;
+    for(const l of a.legs){
+     l.mesh.rotation.z = Math.sin(elapsed*7 + l.phase) * 0.42;
+    }
+   }else{
+    for(const l of a.legs){
+     l.mesh.rotation.z *= 0.8;
+    }
+   }
+   a.mesh.position.y = terrainHeight(a.mesh.position.x, a.mesh.position.z);
+  }else if(a.type === 'bird'){
+   const ang = elapsed * a.orbitSpeed + a.phase;
+   const x = Math.cos(ang) * a.orbitRadius;
+   const z = Math.sin(ang) * a.orbitRadius;
+   const nextAng = ang + 0.05;
+   const nx = Math.cos(nextAng) * a.orbitRadius;
+   const nz = Math.sin(nextAng) * a.orbitRadius;
+   a.mesh.position.set(x, a.orbitHeight + Math.sin(elapsed*1.6 + a.phase)*1.2, z);
+   a.mesh.rotation.y = Math.atan2(nx - x, nz - z);
+   const flap = Math.sin(elapsed*8 + a.phase) * 0.45;
+   a.leftWing.rotation.z = flap;
+   a.rightWing.rotation.z = -flap;
+  }
+ }
+}
+
+function resolveWorldCollisions(){
+ for(let i=0;i<obstacleColliders.length;i++){
+  const c = obstacleColliders[i];
+  const dx = player.position.x - c.x;
+  const dz = player.position.z - c.z;
+  const minDist = PLAYER_RADIUS + c.radius;
+  const distSq = dx*dx + dz*dz;
+  if(distSq < minDist*minDist){
+   const dist = Math.sqrt(distSq) || 0.0001;
+   const overlap = minDist - dist;
+   player.position.x += (dx / dist) * overlap;
+   player.position.z += (dz / dist) * overlap;
+  }
+ }
+}
+
+function makePlayer(){
+ player=new THREE.Group();
+
+ const skin=new THREE.MeshStandardMaterial({color:0xb9815e,roughness:.72,metalness:.02});
+ const cloth=new THREE.MeshStandardMaterial({color:0x8eab83,roughness:.88});
+ const pantsMat=new THREE.MeshStandardMaterial({color:0x3b4954,roughness:.9});
+ const hairMat=new THREE.MeshStandardMaterial({color:0x5b4739,roughness:.82});
+ player.userData.styleMaterials={skin,cloth,hairMat};
+
+ const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),pantsMat);
+ pelvis.scale.set(1.15,.72,.92);
+ pelvis.position.y=.98;
+ pelvis.castShadow=true;
+ player.add(pelvis);
+
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,6,12),cloth);
+ torso.scale.set(1.12,1,.82);
+ torso.position.y=1.42;
+ torso.castShadow=true;
+ player.add(torso);
+
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.16,10),skin);
+ neck.position.y=1.82;
+ player.add(neck);
+
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,14),skin);
+ head.scale.set(.92,1.12,.98);
+ head.position.y=2.04;
+ head.castShadow=true;
+ player.add(head);
+
+ const hair=new THREE.Mesh(
+  new THREE.SphereGeometry(.232,14,12,0,Math.PI*2,0,Math.PI*.62),
+  hairMat
+ );
+ hair.scale.set(.94,1.12,1.02);
+ hair.position.set(0,2.07,-0.02);
+ hair.rotation.x=-0.12;
+ player.add(hair);
+
+ player.userData.limbs=[];
+ for(const side of [-1,1]){
+  const armPivot=new THREE.Group();
+  armPivot.position.set(side*.36,1.66,0);
+  const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.34,4,8),cloth);
+  upperArm.position.y=-0.2;
+  upperArm.castShadow=true;
+  armPivot.add(upperArm);
+
+  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.32,4,8),skin);
+  forearm.position.set(0,-0.52,0.04);
+  forearm.rotation.x=-0.2;
+  forearm.castShadow=true;
+  armPivot.add(forearm);
+
+  player.add(armPivot);
+  player.userData.limbs.push({mesh:armPivot,phase:side*Math.PI,kind:'arm'});
+
+  const legPivot=new THREE.Group();
+  legPivot.position.set(side*.14,0.92,0);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.4,4,8),pantsMat);
+  thigh.position.y=-0.22;
+  thigh.castShadow=true;
+  legPivot.add(thigh);
+
+  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.092,.4,4,8),pantsMat);
+  shin.position.y=-0.58;
+  shin.castShadow=true;
+  legPivot.add(shin);
+
+  player.add(legPivot);
+  player.userData.limbs.push({mesh:legPivot,phase:side*Math.PI+Math.PI/2,kind:'leg'});
+ }
+ player.position.set(0,terrainHeight(0,5),5);
+ resolveWorldCollisions();
+ scene.add(player);
+}
+
+function makeSkyDetails(){
+ const sunBall=new THREE.Mesh(
+  new THREE.SphereGeometry(5,16,12),
+  new THREE.MeshBasicMaterial({color:0xffedbb})
+ );
+ sunBall.position.set(-75,95,-95);
+ scene.add(sunBall);
+
+ for(let i=0;i<12;i++){
+  const cloud=new THREE.Group();
+  for(let j=0;j<4;j++){
+   const puff=new THREE.Mesh(
+    new THREE.SphereGeometry(2.4+Math.random(),9,7),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6})
    );
-   fire.position.y = 0.65;
-   grp.add(fire);
-   scene.add(grp);
-   colliders.push({ x: hx, z: hz, r: 0.95 });
-   hearths.push({ id: idx + 1, x: hx, z: hz, fire });
+   puff.position.set(j*2,Math.random()*1.2,Math.random()*2);
+   cloud.add(puff);
+  }
+  cloud.position.set((Math.random()-.5)*190,40+Math.random()*35,(Math.random()-.5)*190);
+  scene.add(cloud);
+ }
+}
+
+/* MOVEMENT: pointer, touch-capable browsers, and keyboard controls */
+function setMovingButton(id,isDown){
+ const button=$(id);
+ if(isDown){
+  keys.add(id);
+  button?.classList.add('active');
+ }else{
+  keys.delete(id);
+  button?.classList.remove('active');
+ }
+}
+
+function releaseAllMovement(){
+ for(const id of ['up','down','left','right']) setMovingButton(id,false);
+ activePointers.clear();
+}
+
+function setupMovement(){
+ const directions=['up','down','left','right'];
+
+ for(const id of directions){
+  const button=$(id);
+
+  button.addEventListener('contextmenu',e=>e.preventDefault());
+
+  button.addEventListener('pointerdown',e=>{
+   e.preventDefault();
+   e.stopPropagation();
+   activePointers.set(e.pointerId,id);
+   setMovingButton(id,true);
+   try{button.setPointerCapture(e.pointerId)}catch(_){}
+   statusBox.textContent='Walking · '+id.toUpperCase();
   });
 
-  // 3D Animal Pens & 3D Animals
-  const penConfigs = [
-   { id: 'Eden Sheepfold', x: -26, z: 36, w: 8.5, d: 7.5, coat: 0xf0ede4 },
-   { id: 'Bethlehem Goat Pen', x: 34, z: 33, w: 8.0, d: 7.0, coat: 0x9c724e }
-  ];
-  for (const pc of penConfigs) {
-   const penGrp = new THREE.Group();
-   penGrp.position.set(pc.x, terrainY(pc.x, pc.z), pc.z);
-   for (const side of [-1, 1]) {
-    const railX = new THREE.Mesh(new THREE.BoxGeometry(pc.w, 0.14, 0.14), plankMat);
-    railX.position.set(0, 0.85, side * pc.d * 0.5);
-    penGrp.add(railX);
-    const railZ = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, pc.d), plankMat);
-    railZ.position.set(side * pc.w * 0.5, 0.85, 0);
-    penGrp.add(railZ);
-   }
-   scene.add(penGrp);
-   animalPens.push({ id: pc.id, x: pc.x, z: pc.z });
-
-   const coatM = new THREE.MeshStandardMaterial({ color: pc.coat, roughness: 0.88 });
-   const legM = new THREE.MeshStandardMaterial({ color: 0x2a221d, roughness: 0.95 });
-   for (let k = 0; k < 4; k++) {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.8, 8), coatM);
-    body.rotation.z = Math.PI / 2; body.position.y = 0.68; body.castShadow = true; g.add(body);
-    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.18, 0.18), coatM);
-    hd.position.set(0.55, 0.98, 0); g.add(hd);
-    const legs = [];
-    for (const [lx, lz] of [[0.25, 0.13], [0.25, -0.13], [-0.25, 0.13], [-0.25, -0.13]]) {
-     const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.6, 6), legM);
-     lg.position.set(lx, 0.3, lz); g.add(lg); legs.push(lg);
-    }
-    const ax = pc.x + (k - 1.5) * 1.4, az = pc.z + (k % 2 === 0 ? -1.4 : 1.4);
-    g.position.set(ax, terrainY(ax, az), az);
-    scene.add(g);
-    animals.push({
-     group: g, legs, r: 0.56, heading: Math.random() * 6.28, speed: 0.9, timer: 1 + Math.random() * 2, moving: true,
-     penBounds: { minX: pc.x - pc.w * 0.4, maxX: pc.x + pc.w * 0.4, minZ: pc.z - pc.d * 0.4, maxZ: pc.z + pc.d * 0.4 }
-    });
-   }
-  }
-
-  // 3D Trees & Rocks
-  const barkTex = makeTex('bark');
-  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.42, 1, 8); trunkGeo.translate(0, 0.5, 0);
-  const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: 0x8c684b, roughness: 0.95 });
-  const crownGeo = new THREE.IcosahedronGeometry(1.75, 2);
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
-  const leafCols = [0x2d5939, 0x3e7542, 0x568247, 0x274d33];
-
-  const treeItems = [];
-  for (let i = 0; i < 105; i++) {
-   const x = (Math.random() - 0.5) * 230, z = (Math.random() - 0.5) * 230;
-   if (Math.hypot(x + 50, z + 42) < 26) continue;
-   if (Math.abs(x - riverX(z)) < 7.5) continue;
-   if (KINGDOMS.some(k => Math.hypot(x - k.x, z - k.z) < 12)) continue;
-   const h = 3.2 + Math.random() * 1.8;
-   treeItems.push({ x, y: terrainY(x, z), z, h });
-   colliders.push({ x, z, r: 0.42 });
-  }
-  const dummy = new THREE.Object3D(), cTmp = new THREE.Color();
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeItems.length); trunks.castShadow = true; trunks.receiveShadow = true;
-  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treeItems.length * 5); crowns.castShadow = true; crowns.receiveShadow = true;
-  let cIdx = 0;
-  treeItems.forEach((t, i) => {
-   dummy.position.set(t.x, t.y, t.z); dummy.rotation.set(0, Math.random() * 6.28, 0); dummy.scale.set(1, t.h, 1); dummy.updateMatrix();
-   trunks.setMatrixAt(i, dummy.matrix);
-   for (let k = 0; k < 5; k++) {
-    const sc = (1.45 + Math.random() * 0.6) / 1.75;
-    dummy.position.set(t.x + (Math.random() - 0.5) * 1.4, t.y + t.h * 0.78 + k * 0.5, t.z + (Math.random() - 0.5) * 1.4);
-    dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-    dummy.scale.set(sc * 1.2, sc * 0.9, sc * 1.2); dummy.updateMatrix();
-    crowns.setMatrixAt(cIdx, dummy.matrix);
-    cTmp.setHex(leafCols[Math.floor(Math.random() * leafCols.length)]);
-    crowns.setColorAt(cIdx++, cTmp);
-   }
+  button.addEventListener('pointerup',e=>{
+   e.preventDefault();
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
   });
-  trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true;
-  if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-  scene.add(trunks, crowns);
 
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7b786e, roughness: 0.92 });
-  const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), rockMat, 50); stones.castShadow = true; stones.receiveShadow = true;
-  for (let i = 0; i < 50; i++) {
-   const x = (Math.random() - 0.5) * 210, z = (Math.random() - 0.5) * 210;
-   if (KINGDOMS.some(k => Math.hypot(x - k.x, z - k.z) < 10)) continue;
-   const r = 0.55 + Math.random() * 1.05, y = terrainY(x, z) + r * 0.28;
-   dummy.position.set(x, y, z); dummy.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 2); dummy.scale.set(r * 1.15, r * 0.78, r); dummy.updateMatrix();
-   stones.setMatrixAt(i, dummy.matrix);
-   colliders.push({ x, z, r: r * 0.95 });
-  }
-  stones.instanceMatrix.needsUpdate = true;
-  scene.add(stones);
+  button.addEventListener('pointercancel',e=>{
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
+  });
 
-  // 3D Named Villagers
-  const namedFolk = [
-   { name: 'Adam', role: 'Farmer', x: -32, z: 25, shirt: 0x6f9e52 },
-   { name: 'Eve', role: 'Hearth Keeper', x: -28, z: 24, shirt: 0xc27b5b },
-   { name: 'Seth', role: 'Shepherd', x: -24, z: 32, shirt: 0x5c89a8 },
-   { name: 'Guild', role: 'Master Builder', x: 24, z: 22, shirt: 0xb88642 },
-   { name: 'Guide', role: 'Kingdom Caravan', x: 28, z: -22, shirt: 0x7e6499 }
-  ];
-  for (const f of namedFolk) {
-   const rig = makeHumanoid({ shirt: f.shirt });
-   rig.group.position.set(f.x, terrainY(f.x, f.z), f.z);
-   scene.add(rig.group);
-   villagers.push({ ...rig, name: f.name, role: f.role, homeX: f.x, homeZ: f.z, r: 0.5, heading: Math.random() * 6.28, timer: 1.5, walking: true });
-  }
-
-  // 3D Rides
-  function addRide(label, kind, x, z, hex) {
-   const g = new THREE.Group();
-   g.position.set(x, terrainY(x, z), z);
-   const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.78 });
-   if (kind === 'horse') {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.1, 8), mat); b.rotation.z = Math.PI / 2; b.position.y = 1.02; b.castShadow = true; g.add(b);
-    const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 0.5, 7), mat); nk.position.set(0.65, 1.38, 0); nk.rotation.z = -0.5; g.add(nk);
-   } else {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 1.45), mat); box.position.y = 0.74; box.castShadow = true; g.add(box);
-   }
-   scene.add(g);
-   rides.push({ label, kind, group: g });
-  }
-  addRide('Eden Horse', 'horse', -23, 25, 0x7a4e2d);
-  addRide('Bethlehem Wagon', 'wagon', 19, 23, 0x8c5d37);
-  addRide('Sinai Chariot', 'chariot', -44, -38, 0xc99a3b);
-
-  // 3D Orbs
-  const orbGeo = new THREE.OctahedronGeometry(0.36, 1);
-  const orbMat = new THREE.MeshStandardMaterial({ color: 0xffd75e, emissive: 0xd98a12, emissiveIntensity: 0.75, metalness: 0.7, roughness: 0.22 });
-  for (let i = 0; i < 24; i++) {
-   const ox = (Math.random() - 0.5) * 160, oz = (Math.random() - 0.5) * 160, oy = terrainY(ox, oz) + 1.05;
-   const m = new THREE.Mesh(orbGeo, orbMat); m.position.set(ox, oy, oz); scene.add(m);
-   orbs.push({ mesh: m, x: ox, z: oz, baseY: oy, phase: i * 0.7, cd: 0 });
-  }
-
-  // 3D Local Player
-  const playerRig = makeHumanoid({ shirt: 0x739d6b });
-  player = playerRig.group;
-  playerLimbs = playerRig.limbs;
-  player.position.set(-28, terrainY(-28, 26), 26);
-  scene.add(player);
-
-  promptBar.textContent = '3D World Ready! Walk to a Farm Plot, Cooking Hearth, Animal Pen, or House Lift and press E!';
-  return true;
+  button.addEventListener('lostpointercapture',e=>{
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
+  });
  }
 
- function pushCollisions(pos, r) {
-  for (const c of colliders) {
-   const dx = pos.x - c.x, dz = pos.z - c.z, minD = r + c.r, dSq = dx * dx + dz * dz;
-   if (dSq < minD * minD) { const d = Math.sqrt(dSq) || 0.0001; pos.x += (dx / d) * (minD - d); pos.z += (dz / d) * (minD - d); }
+ window.addEventListener('pointerup',e=>{
+  const id=activePointers.get(e.pointerId);
+  if(id){
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
   }
-  for (const a of animals) {
-   const dx = pos.x - a.group.position.x, dz = pos.z - a.group.position.z, minD = r + a.r, dSq = dx * dx + dz * dz;
-   if (dSq < minD * minD) { const d = Math.sqrt(dSq) || 0.0001; pos.x += (dx / d) * (minD - d); pos.z += (dz / d) * (minD - d); }
-  }
-  for (const v of villagers) {
-   const dx = pos.x - v.group.position.x, dz = pos.z - v.group.position.z, minD = r + v.r, dSq = dx * dx + dz * dz;
-   if (dSq < minD * minD) { const d = Math.sqrt(dSq) || 0.0001; pos.x += (dx / d) * (minD - d); pos.z += (dz / d) * (minD - d); }
-  }
- }
+ });
 
- // Live Chat & Multiplayer Sync
- const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('eden_life_3d_v10') : null;
- let ws = null;
- if (MULTIPLAYER_WS_URL) {
-  try { ws = new WebSocket(MULTIPLAYER_WS_URL); ws.onmessage = e => { try { onPacket(JSON.parse(e.data)); } catch (_) {} }; } catch (_) {}
- }
- function sendNet(obj) {
-  try { bc?.postMessage(obj); } catch (_) {}
-  try { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); } catch (_) {}
- }
- function addLiveMsg(who, text) {
-  const feed = document.getElementById('chatFeed');
-  if (!feed) return;
-  const row = document.createElement('div');
-  row.className = 'chatLine';
-  const w = document.createElement('span');
-  w.className = 'chatWho';
-  w.textContent = who + ': ';
-  row.append(w, document.createTextNode(text));
-  feed.appendChild(row);
-  feed.scrollTop = feed.scrollHeight;
- }
- function onPacket(pkt) {
-  if (!pkt || pkt.id === peerId || !scene || !THREE) return;
-  if (pkt.type === 'pos') {
-   let av = remotePeers.get(pkt.id);
-   if (!av) {
-    const rig = makeHumanoid({ shirt: 0x6497c2 });
-    scene.add(rig.group);
-    av = { group: rig.group, seen: Date.now() };
-    remotePeers.set(pkt.id, av);
-   }
-   av.group.position.set(pkt.x, pkt.y, pkt.z);
-   av.group.rotation.y = pkt.yaw || 0;
-   av.seen = Date.now();
-   document.getElementById('onlinePeers').textContent = String(1 + remotePeers.size);
-  } else if (pkt.type === 'chat' && pkt.text) {
-   addLiveMsg(pkt.handle || '@pilgrim', pkt.text);
-  } else if (pkt.type === 'gift' && pkt.to === '@' + myHandle) {
-   if (pkt.amount > 0) setBiblico(biblico + pkt.amount);
-   addLiveMsg(pkt.from || '@pilgrim', pkt.summary || 'sent a gift!');
+ window.addEventListener('pointercancel',e=>{
+  const id=activePointers.get(e.pointerId);
+  if(id){
+   activePointers.delete(e.pointerId);
+   if(![...activePointers.values()].includes(id)) setMovingButton(id,false);
   }
- }
- bc?.addEventListener('message', e => onPacket(e.data));
- setInterval(() => {
-  const now = Date.now();
-  for (const [id, av] of remotePeers.entries()) {
-   if (now - av.seen > 12000 && scene) { scene.remove(av.group); remotePeers.delete(id); }
-  }
-  document.getElementById('onlinePeers').textContent = String(1 + remotePeers.size);
-  if (player) {
-   sendNet({ type: 'pos', id: peerId, handle: '@' + myHandle, x: player.position.x, y: player.position.y, z: player.position.z, yaw: player.rotation.y });
-  }
- }, 1800);
+ });
 
- document.getElementById('chatForm').addEventListener('submit', e => {
+ $('stop').addEventListener('pointerdown',e=>{
   e.preventDefault();
-  const inp = document.getElementById('chatInput');
-  const txt = inp.value.trim();
-  if (!txt) return;
-  inp.value = '';
-  addLiveMsg('@' + myHandle, txt);
-  sendNet({ type: 'chat', id: peerId, handle: '@' + myHandle, text: txt });
- });
- let chatCollapsed = false;
- document.getElementById('chatHead').addEventListener('click', () => {
-  chatCollapsed = !chatCollapsed;
-  document.getElementById('chatBody').style.display = chatCollapsed ? 'none' : 'block';
-  document.getElementById('chatToggleText').textContent = chatCollapsed ? 'Show' : 'Hide';
+  releaseAllMovement();
+  statusBox.textContent='Stopped · Garden';
  });
 
- // Interactions
- function handleInteract() {
-  if (!player) return;
-  for (const fp of farmPlots) {
-   if (Math.hypot(player.position.x - fp.x, player.position.z - fp.z) < 2.8) {
-    if (fp.stage === 'planted') {
-     fp.stage = 'growing';
-     fp.stalks.scale.y = 0.65;
-     promptBar.textContent = `Farm Plot #${fp.id}: Watered & growing! Press E again to ripen & harvest.`;
-    } else if (fp.stage === 'growing') {
-     fp.stage = 'ready';
-     fp.stalks.scale.y = 1.15;
-     fp.stalks.children.forEach(c => { c.material = ripeMat; });
-     promptBar.textContent = `Farm Plot #${fp.id}: Crops ripe! Press E to harvest (+1,500 Biblico).`;
-    } else {
-     fp.stage = 'planted';
-     fp.stalks.scale.y = 0.25;
-     fp.stalks.children.forEach(c => { c.material = cropMat; });
-     setBiblico(biblico + 1500);
-     needs.hunger = clamp(needs.hunger + 8, 0, 100);
-     updateNeedsUI();
-     promptBar.textContent = `Harvested Farm Plot #${fp.id}! +1,500 Biblico`;
-     addLiveMsg('@' + myHandle, 'harvested fresh crops (+1,500 Biblico)');
-    }
-    return;
-   }
-  }
-  for (const hr of hearths) {
-   if (Math.hypot(player.position.x - hr.x, player.position.z - hr.z) < 2.6) {
-    setBiblico(biblico + 2200);
-    needs.hunger = clamp(needs.hunger + 22, 0, 100);
-    needs.energy = clamp(needs.energy + 12, 0, 100);
-    updateNeedsUI();
-    promptBar.textContent = `Cooked & ate a hearth feast at Hearth #${hr.id}! +2,200 Biblico`;
-    addLiveMsg('@' + myHandle, 'cooked a hearth meal (+2,200 Biblico)');
-    return;
-   }
-  }
-  for (const pen of animalPens) {
-   if (Math.hypot(player.position.x - pen.x, player.position.z - pen.z) < 5.2) {
-    setBiblico(biblico + 1800);
-    needs.energy = clamp(needs.energy + 10, 0, 100);
-    updateNeedsUI();
-    promptBar.textContent = `Fed & tended ${pen.id}! +1,800 Biblico`;
-    addLiveMsg('@' + myHandle, `tended ${pen.id} (+1,800 Biblico)`);
-    return;
-   }
-  }
-  for (const b of buildings) {
-   if (Math.abs(player.position.x - b.x) < b.w * 0.48 && Math.abs(player.position.z - b.z) < b.d * 0.48) {
-    b.targetFloor = b.targetFloor === 0 ? 1 : 0;
-    floorOffsetY = b.targetFloor === 1 ? 2.8 : 0;
-    needs.energy = clamp(needs.energy + 14, 0, 100);
-    needs.hygiene = clamp(needs.hygiene + 14, 0, 100);
-    updateNeedsUI();
-    promptBar.textContent = `${b.name}: Lift moved to ${b.targetFloor === 1 ? 'Upper Floor (Bed & Washbasin)' : 'Ground Floor (Kitchen & Hearth)'}`;
-    return;
-   }
-  }
-  for (const v of villagers) {
-   if (Math.hypot(player.position.x - v.group.position.x, player.position.z - v.group.position.z) < 3.4) {
-    addLiveMsg(`${v.name} (${v.role})`, 'Shalom! Tend the farm plots, hearths, and animal pens for Biblico rewards.');
-    promptBar.textContent = `Spoke with ${v.name} (${v.role})`;
-    return;
-   }
-  }
-  promptBar.textContent = 'Move next to a Farm Plot, Cooking Hearth, Animal Pen, House Lift, or Villager and press E.';
+ const keyMap={
+  ArrowUp:'up',w:'up',W:'up',
+  ArrowDown:'down',s:'down',S:'down',
+  ArrowLeft:'left',a:'left',A:'left',
+  ArrowRight:'right',d:'right',D:'right'
+ };
+
+ window.addEventListener('keydown',e=>{
+  const id=keyMap[e.key];
+  if(!id)return;
+  e.preventDefault();
+  setMovingButton(id,true);
+ });
+
+ window.addEventListener('keyup',e=>{
+  const id=keyMap[e.key];
+  if(id)setMovingButton(id,false);
+ });
+
+ window.addEventListener('blur',releaseAllMovement);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)releaseAllMovement();
+ });
+
+ const canvas=renderer.domElement;
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.target.closest?.('.control'))return;
+  dragging=true;
+  lastPointerX=e.clientX;
+  lastPointerY=e.clientY;
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastPointerX;
+  const dy=e.clientY-lastPointerY;
+  cameraYaw-=dx*.005;
+  cameraPitch=clamp(cameraPitch+dy*.003,-.05,.85);
+  lastPointerX=e.clientX;
+  lastPointerY=e.clientY;
+ });
+ const stopDrag=()=>{dragging=false};
+ canvas.addEventListener('pointerup',stopDrag);
+ canvas.addEventListener('pointercancel',stopDrag);
+ window.addEventListener('pointerup',stopDrag);
+}
+
+function setupAvatar(){
+ $('avatarBtn').addEventListener('click',()=>{
+  $('avatarPanel').style.display='block';
+  $('avatarBtn').style.display='none';
+ });
+ $('avatarClose').addEventListener('click',()=>{
+  $('avatarPanel').style.display='none';
+  $('avatarBtn').style.display='block';
+ });
+
+ for(const [id,key] of [
+  ['skinPick','skin'],
+  ['clothPick','cloth'],
+  ['hairPick','hairMat']
+ ]){
+  $(id).addEventListener('change',e=>{
+   const material=player.userData.styleMaterials[key];
+   if(material)material.color.set(e.target.value);
+  });
  }
+}
 
- function toggleRide() {
-  if (!player) return;
-  if (activeRide) {
-   player.position.x = activeRide.group.position.x + 1.4;
-   player.position.z = activeRide.group.position.z + 1.4;
-   activeRide = null;
-   promptBar.textContent = 'Dismounted';
-   return;
-  }
-  let best = null, dMin = 4.2;
-  for (const r of rides) {
-   const d = Math.hypot(player.position.x - r.group.position.x, player.position.z - r.group.position.z);
-   if (d < dMin) { dMin = d; best = r; }
-  }
-  if (best) {
-   activeRide = best;
-   promptBar.textContent = `Riding ${best.label}!`;
-  } else {
-   promptBar.textContent = 'Walk closer to a Horse, Wagon, or Chariot first.';
-  }
- }
-
- document.getElementById('interactBtn').onclick = handleInteract;
- document.getElementById('rideBtn').onclick = toggleRide;
-
- document.querySelectorAll('.camBtn').forEach(btn => {
-  btn.addEventListener('click', () => {
-   camMode = btn.dataset.mode;
-   document.querySelectorAll('.camBtn').forEach(b => b.classList.toggle('active', b === btn));
-   promptBar.textContent = 'Camera mode: ' + camMode.toUpperCase();
+function setupSettings(){
+ $('qualitySelect').addEventListener('change',e=>setQuality(e.target.value));
+ $('shadowToggle').addEventListener('change',e=>{
+  shadowOn=e.target.checked;
+  renderer.shadowMap.enabled=shadowOn && quality!=='low';
+  scene.traverse(object=>{
+   if(object.isDirectionalLight)object.castShadow=shadowOn;
   });
  });
+}
 
- const mapList = document.getElementById('mapList');
- for (const k of KINGDOMS) {
-  const row = document.createElement('div');
-  row.className = 'cardItem';
-  row.innerHTML = `<div><strong>${k.name}</strong><small>${k.desc}</small></div>`;
-  const b = document.createElement('button');
-  b.className = 'miniBtn go';
-  b.textContent = 'Travel';
-  b.onclick = () => {
-   activeRide = null;
-   floorOffsetY = 0;
-   if (player) player.position.set(k.x, terrainY(k.x, k.z), k.z);
-   document.getElementById('mapModal').style.display = 'none';
-   promptBar.textContent = 'Arrived at ' + k.name;
-  };
-  row.appendChild(b);
-  mapList.appendChild(row);
- }
-
- const mList = document.getElementById('missionsList');
- for (const q of QUEST_LIST) {
-  const row = document.createElement('div');
-  row.className = 'cardItem';
-  row.innerHTML = `<div><strong>${q.title} (+${q.pay.toLocaleString()})</strong><small>${q.desc}</small></div>`;
-  const b = document.createElement('button');
-  b.className = 'miniBtn go';
-  b.textContent = 'Complete';
-  b.onclick = () => {
-   setBiblico(biblico + q.pay);
-   document.getElementById('missionNotice').textContent = `Earned +${q.pay.toLocaleString()} Biblico!`;
-   addLiveMsg('@' + myHandle, `completed "${q.title}" (+${q.pay.toLocaleString()} Biblico)`);
-  };
-  row.appendChild(b);
-  mList.appendChild(row);
- }
-
- document.getElementById('sendBiblicoBtn').onclick = () => {
-  const to = (document.getElementById('giftHandleInput').value || '@adam_eden').trim();
-  const amt = Math.max(100, Math.floor(Number(document.getElementById('giftBiblicoInput').value) || 0));
-  if (biblico < amt) { document.getElementById('socialNotice').textContent = 'Not enough Biblico!'; return; }
-  setBiblico(biblico - amt);
-  document.getElementById('socialNotice').textContent = `Sent ${amt.toLocaleString()} Biblico to ${to}!`;
-  addLiveMsg('@' + myHandle, `sent ${amt.toLocaleString()} Biblico to ${to}`);
-  sendNet({ type: 'gift', id: peerId, from: '@' + myHandle, to, amount: amt, summary: `${amt.toLocaleString()} Biblico` });
- };
- document.getElementById('giftOliveBtn').onclick = () => {
-  const to = (document.getElementById('giftHandleInput').value || '@adam_eden').trim();
-  if (biblico < 1000) return;
-  setBiblico(biblico - 1000);
-  document.getElementById('socialNotice').textContent = `Gifted Olive Branch to ${to}!`;
-  addLiveMsg('@' + myHandle, `gifted Golden Olive Branch to ${to}`);
- };
- document.getElementById('giftFeastBtn').onclick = () => {
-  const to = (document.getElementById('giftHandleInput').value || '@adam_eden').trim();
-  if (biblico < 2500) return;
-  setBiblico(biblico - 2500);
-  document.getElementById('socialNotice').textContent = `Gifted Royal Feast to ${to}!`;
-  addLiveMsg('@' + myHandle, `gifted Royal Feast to ${to}`);
- };
-
- let authenticatedUser = false;
- document.getElementById('btnProfile').onclick = () => {
-  document.getElementById('profileModal').style.display = 'flex';
- };
- document.getElementById('closeProfile').onclick = () => {
-  const guestExpiry = Number(localStorage.getItem('eden_guest_exp') || 0);
-  if (!authenticatedUser && guestExpiry <= Date.now()) {
-   document.getElementById('authNotice').textContent =
-    'Please sign in, create an account, or start a guest pass before entering Eden Life.';
-   return;
-  }
-  document.getElementById('profileModal').style.display = 'none';
- };
- document.getElementById('btnMap').onclick = () => { document.getElementById('mapModal').style.display = 'flex'; };
- document.getElementById('closeMap').onclick = () => { document.getElementById('mapModal').style.display = 'none'; };
- document.getElementById('btnMissions').onclick = () => { document.getElementById('missionsModal').style.display = 'flex'; };
- document.getElementById('closeMissions').onclick = () => { document.getElementById('missionsModal').style.display = 'none'; };
- document.getElementById('btnSocial').onclick = () => { document.getElementById('socialModal').style.display = 'flex'; };
- document.getElementById('closeSocial').onclick = () => { document.getElementById('socialModal').style.display = 'none'; };
- document.getElementById('saveHandleBtn').onclick = () => {
-  setHandle(document.getElementById('handleField').value);
-  document.getElementById('authNotice').textContent = 'Public handle saved as @' + myHandle;
- };
-
- // Lazy Appwrite Auth + 3-Day Guest Pass + 500,000 Welcome Bonus
- let awMod = null, awClient = null, awAccount = null;
- async function initAW() {
-  if (awAccount) return;
-  awMod = await import('https://esm.sh/appwrite@17.0.0');
-  awClient = new awMod.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT);
-  awAccount = new awMod.Account(awClient);
- }
- async function claimBonus(silent = false) {
-  const note = document.getElementById('authNotice');
-  try {
-   await initAW();
-   const u = await awAccount.get();
-   if (!u?.email) {
-    if (!silent) note.textContent = 'Permanent Google or Email sign-in required for the 500,000 Biblico welcome bonus.';
-    return;
-   }
-   const fns = new awMod.Functions(awClient);
-   const res = await fns.createExecution(REWARD_FUNCTION_ID, JSON.stringify({ action: 'claimWelcomeBonus', bonus: WELCOME_BONUS }), false, '/', 'POST');
-   let body = null;
-   if (res?.responseBody) {
-    try { body = JSON.parse(res.responseBody); } catch (_) { body = null; }
-   }
-   const fresh = await awAccount.get();
-   const val = body?.biblico ?? body?.biblicoBalance ?? body?.balance ?? fresh?.prefs?.biblico;
-   if (typeof val === 'number' && val >= WELCOME_BONUS) {
-    setBiblico(Math.max(biblico, val));
-   } else {
-    setBiblico(Math.max(biblico, WELCOME_BONUS));
-   }
-   if (!silent) note.textContent = body?.message || `Welcome bonus active: ${biblico.toLocaleString()} Biblico!`;
-  } catch (err) {
-   setBiblico(Math.max(biblico, WELCOME_BONUS));
-   if (!silent) note.textContent = err?.message || 'Welcome bonus synced (500,000 Biblico).';
+function setQuality(value){
+ quality=value;
+ const ratio=value==='low'?1:value==='medium'?1.25:1.5;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));
+ renderer.shadowMap.enabled=shadowOn && value!=='low';
+ const sun=scene.children.find(o=>o.isDirectionalLight);
+ if(sun){
+  sun.shadow.mapSize.set(value==='high'?1536:value==='medium'?1024:512);
+  if(sun.shadow.map){
+   sun.shadow.map.dispose();
+   sun.shadow.map=null;
   }
  }
- document.getElementById('googleBtn').onclick = async () => {
-  try { await initAW(); await awAccount.createOAuth2Session('google', location.href, location.href); }
-  catch (e) { document.getElementById('authNotice').textContent = e?.message || 'Google sign-in unavailable.'; }
- };
- document.getElementById('guestBtn').onclick = () => {
-  const exp = Date.now() + 3 * 24 * 60 * 60 * 1000;
-  localStorage.setItem('eden_guest_exp', String(exp));
-  document.getElementById('acctStatus').textContent = '3-Day Guest Pass active (expires ' + new Date(exp).toLocaleDateString() + ').';
-  document.getElementById('authNotice').textContent = 'Guest pass activated for 3 days.';
-  document.getElementById('profileModal').style.display = 'none';
- };
- document.getElementById('signUpBtn').onclick = async () => {
-  try {
-   await initAW();
-   const email = document.getElementById('emailField').value.trim();
-   const pass = document.getElementById('passField').value;
-   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    document.getElementById('authNotice').textContent = 'Enter a valid email address.';
-    return;
-   }
-   if (pass.length < 8) {
-    document.getElementById('authNotice').textContent = 'Your password must be at least 8 characters.';
-    return;
-   }
-   await awAccount.create(awMod.ID.unique(), email, pass, myHandle);
-   await awAccount.createEmailPasswordSession(email, pass);
-   authenticatedUser = true;
-   localStorage.removeItem('eden_guest_exp');
-   document.getElementById('logoutBtn').style.display = 'block';
-   document.getElementById('profileModal').style.display = 'none';
-   await claimBonus(false);
-  } catch (e) { document.getElementById('authNotice').textContent = e?.message || 'Sign-up failed.'; }
- };
- document.getElementById('signInBtn').onclick = async () => {
-  try {
-   await initAW();
-   const email = document.getElementById('emailField').value.trim();
-   const pass = document.getElementById('passField').value;
-   if (!email || !pass) {
-    document.getElementById('authNotice').textContent = 'Enter your email and password.';
-    return;
-   }
-   await awAccount.createEmailPasswordSession(email, pass);
-   authenticatedUser = true;
-   localStorage.removeItem('eden_guest_exp');
-   document.getElementById('logoutBtn').style.display = 'block';
-   document.getElementById('profileModal').style.display = 'none';
-   await claimBonus(true);
-  } catch (e) { document.getElementById('authNotice').textContent = e?.message || 'Sign-in failed.'; }
- };
- document.getElementById('claimBonusBtn').onclick = () => claimBonus(false);
- document.getElementById('logoutBtn').onclick = async () => {
-  try {
-   await initAW();
-   await awAccount.deleteSession('current');
-   authenticatedUser = false;
-   document.getElementById('logoutBtn').style.display = 'none';
-   document.getElementById('profileModal').style.display = 'flex';
-   document.getElementById('authNotice').textContent = 'You have signed out.';
-  } catch (e) {
-   document.getElementById('authNotice').textContent = e?.message || 'Sign-out failed.';
-  }
- };
+ renderer.setSize(innerWidth,innerHeight);
+ $('quality').textContent='3D WORLD · '+value.toUpperCase();
+}
 
- // Restore an existing Appwrite session after reload or Google OAuth return.
- (async () => {
-  try {
-   await initAW();
-   await awAccount.get();
-   authenticatedUser = true;
-   localStorage.removeItem('eden_guest_exp');
-   document.getElementById('logoutBtn').style.display = 'block';
-   document.getElementById('profileModal').style.display = 'none';
-   await claimBonus(true);
-  } catch (_) {
-   authenticatedUser = false;
-   document.getElementById('logoutBtn').style.display = 'none';
-   const guestExpiry = Number(localStorage.getItem('eden_guest_exp') || 0);
-   if (guestExpiry > Date.now()) {
-    document.getElementById('acctStatus').textContent = '3-Day Guest Pass active (expires ' + new Date(guestExpiry).toLocaleDateString() + ').';
-    document.getElementById('profileModal').style.display = 'none';
-   } else {
-    localStorage.removeItem('eden_guest_exp');
-    document.getElementById('profileModal').style.display = 'flex';
-   }
-  }
- })();
+function resizeWorld(){
+ if(!camera||!renderer)return;
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+}
 
- // Movement & Camera Controls
- const keys = new Set();
- const kMap = { ArrowUp: 'N', w: 'N', W: 'N', ArrowDown: 'S', s: 'S', S: 'S', ArrowLeft: 'W', a: 'W', A: 'W', ArrowRight: 'E', d: 'E', D: 'E' };
- window.addEventListener('keydown', e => {
-  if (document.activeElement?.tagName === 'INPUT') return;
-  if (e.key === 'e' || e.key === 'E') { handleInteract(); return; }
-  if (e.key === 'f' || e.key === 'F') { toggleRide(); return; }
-  const d = kMap[e.key];
-  if (d) { e.preventDefault(); keys.add(d); }
- });
- window.addEventListener('keyup', e => { const d = kMap[e.key]; if (d) keys.delete(d); });
- for (const [id, d] of [['dN', 'N'], ['dS', 'S'], ['dW', 'W'], ['dE', 'E']]) {
-  const b = document.getElementById(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); keys.add(d); b.classList.add('held'); });
-  const off = () => { keys.delete(d); b.classList.remove('held'); };
-  b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
- }
- document.getElementById('dStop').onclick = () => { keys.clear(); document.querySelectorAll('.dir').forEach(b => b.classList.remove('held')); };
-
- let drag = false, px = 0, py = 0;
- host.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; });
- window.addEventListener('pointermove', e => {
-  if (!drag) return;
-  camYaw -= (e.clientX - px) * 0.0055;
-  camPitch = clamp(camPitch + (e.clientY - py) * 0.0035, -0.15, 0.95);
-  px = e.clientX; py = e.clientY;
- });
- window.addEventListener('pointerup', () => { drag = false; });
- window.addEventListener('resize', () => {
-  if (!camera || !renderer) return;
-  camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight);
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
- });
-
- setHandle(myHandle);
- setBiblico(biblico);
- updateNeedsUI();
- addLiveMsg('@eden_guide', '500,000 Biblico active! 3D world loading—walk to Farm Plots, Hearths, or Animal Pens and press E.');
-
- function ensure3D() {
-  if (window.THREE) {
-   THREE = window.THREE;
-   build3DWorld();
-   return;
-  }
-  const s = document.createElement('script');
-  s.src = 'https://unpkg.com/three@0.160.0/build/three.min.js';
-  s.onload = () => {
-   if (window.THREE) {
-    THREE = window.THREE;
-    build3DWorld();
-   } else {
-    promptBar.textContent = '3D WebGL library could not initialize in this browser window.';
-   }
-  };
-  s.onerror = () => {
-   promptBar.textContent = '3D library CDN blocked or unreachable—check network/adblock settings.';
-  };
-  document.head.appendChild(s);
- }
-
- ensure3D();
-
- let lastTime = performance.now();
- let elapsed = 0;
-
- function animate(now) {
-  requestAnimationFrame(animate);
-  if (!renderer || !scene || !camera || !player) return;
-  try {
-   const current = typeof now === 'number' ? now : performance.now();
-   const dt = Math.min((current - lastTime) / 1000, 0.05);
-   lastTime = current;
-   elapsed += dt;
-   const t = elapsed;
-
-   if (waterTex) waterTex.offset.y -= dt * 0.22;
-
-   for (const hr of hearths) {
-    hr.fire.scale.y = 0.9 + Math.sin(t * 11 + hr.id) * 0.18;
-   }
-
-   for (const b of buildings) {
-    const goalY = b.targetFloor === 1 ? 2.88 : 0.18;
-    b.liftY += (goalY - b.liftY) * Math.min(1, dt * 4);
-    b.liftPlatform.position.y = b.liftY;
-   }
-
-   const fwd = (keys.has('N') ? 1 : 0) - (keys.has('S') ? 1 : 0);
-   const right = (keys.has('E') ? 1 : 0) - (keys.has('W') ? 1 : 0);
-   const moving = fwd !== 0 || right !== 0;
-
-   if (moving) {
-    const dir = new THREE.Vector3(-Math.sin(camYaw) * fwd + Math.cos(camYaw) * right, 0, -Math.cos(camYaw) * fwd - Math.sin(camYaw) * right).normalize();
-    const spd = activeRide ? 9.5 : 5.3;
-    player.position.addScaledVector(dir, spd * dt);
-    player.rotation.y = Math.atan2(dir.x, dir.z);
-    player.position.x = clamp(player.position.x, -125, 125);
-    player.position.z = clamp(player.position.z, -125, 125);
-    pushCollisions(player.position, 0.48);
-    for (const l of playerLimbs) l.pivot.rotation.x = Math.sin(t * 9.5 + l.phase) * 0.65;
-   } else {
-    for (const l of playerLimbs) l.pivot.rotation.x *= 0.78;
-   }
-
-   let insideBldg = null;
-   for (const b of buildings) {
-    if (Math.abs(player.position.x - b.x) < b.w * 0.46 && Math.abs(player.position.z - b.z) < b.d * 0.46) {
-     insideBldg = b;
-     break;
-    }
-   }
-   if (!insideBldg) floorOffsetY = 0;
-
-   player.position.y = terrainY(player.position.x, player.position.z) + floorOffsetY;
-   if (activeRide) {
-    activeRide.group.position.set(player.position.x, terrainY(player.position.x, player.position.z), player.position.z);
-    activeRide.group.rotation.y = player.rotation.y;
-    player.position.y += 0.5;
-   }
-
-   if (insideBldg) {
-    scene.background.setHex(0x2b2016);
-    scene.fog.color.setHex(0x2b2016);
-    scene.fog.density = 0.024;
-    document.getElementById('regionBadge').textContent = '🏠 ' + insideBldg.name;
-   } else {
-    const inDesert = Math.hypot(player.position.x + 50, player.position.z + 42) < 28;
-    const inCave = Math.hypot(player.position.x + 6, player.position.z + 52) < 16;
-    const skyHex = inDesert ? 0xe8cfa0 : (inCave ? 0x2d3238 : 0x98c7dc);
-    scene.background.setHex(skyHex);
-    scene.fog.color.setHex(skyHex);
-    scene.fog.density = inCave ? 0.012 : 0.0042;
-
-    let near = KINGDOMS[0], best = Infinity;
-    for (const k of KINGDOMS) {
-     const d = Math.hypot(player.position.x - k.x, player.position.z - k.z);
-     if (d < best) { best = d; near = k; }
-    }
-    document.getElementById('regionBadge').textContent = '📍 ' + near.name;
-   }
-
-   for (const o of orbs) {
-    if (o.cd > 0) {
-     o.cd -= dt;
-     if (o.cd <= 0) {
-      o.x = (Math.random() - 0.5) * 160; o.z = (Math.random() - 0.5) * 160;
-      o.baseY = terrainY(o.x, o.z) + 1.05;
-      o.mesh.position.set(o.x, o.baseY, o.z); o.mesh.visible = true;
-     }
-     continue;
-    }
-    o.mesh.rotation.y = t * 2.2 + o.phase;
-    o.mesh.position.y = o.baseY + Math.sin(t * 2.6 + o.phase) * 0.16;
-    if (Math.hypot(player.position.x - o.x, player.position.z - o.z) < 1.35) {
-     o.mesh.visible = false; o.cd = 12;
-     setBiblico(biblico + 250);
-     promptBar.textContent = '+250 Biblico orb collected!';
-    }
-   }
-
-   for (const a of animals) {
-    a.timer -= dt;
-    if (a.timer <= 0) {
-     a.moving = !a.moving;
-     a.timer = a.moving ? (2 + Math.random() * 2.5) : (1 + Math.random() * 2);
-     a.heading += (Math.random() - 0.5) * 1.8;
-    }
-    if (a.moving) {
-     let nx = a.group.position.x + Math.cos(a.heading) * a.speed * dt;
-     let nz = a.group.position.z - Math.sin(a.heading) * a.speed * dt;
-     if (a.penBounds) {
-      nx = clamp(nx, a.penBounds.minX, a.penBounds.maxX);
-      nz = clamp(nz, a.penBounds.minZ, a.penBounds.maxZ);
-     } else {
-      nx = clamp(nx, -110, 110);
-      nz = clamp(nz, -110, 110);
-     }
-     a.group.position.x = nx;
-     a.group.position.z = nz;
-     pushCollisions(a.group.position, a.r);
-     a.group.rotation.y = a.heading;
-     a.legs.forEach((lg, idx) => { lg.rotation.z = Math.sin(t * 7 + idx * 1.5) * 0.4; });
-    }
-    a.group.position.y = terrainY(a.group.position.x, a.group.position.z);
-   }
-
-   for (const v of villagers) {
-    v.timer -= dt;
-    if (v.timer <= 0) {
-     v.walking = !v.walking;
-     v.timer = v.walking ? (2 + Math.random() * 2) : (1.2 + Math.random() * 2);
-     v.heading = Math.atan2(v.homeZ - v.group.position.z, v.homeX - v.group.position.x) + (Math.random() - 0.5) * 2;
-    }
-    if (v.walking) {
-     v.group.position.x += Math.cos(v.heading) * 1.15 * dt;
-     v.group.position.z += Math.sin(v.heading) * 1.15 * dt;
-     pushCollisions(v.group.position, v.r);
-     v.group.rotation.y = Math.atan2(Math.cos(v.heading), Math.sin(v.heading));
-     for (const l of v.limbs) l.pivot.rotation.x = Math.sin(t * 6 + l.phase) * 0.4;
-    }
-    v.group.position.y = terrainY(v.group.position.x, v.group.position.z);
-   }z - k.z);
-     if (d < best) { best = d; near = k; }
-    }
-    document.getElementById('regionBadge').textContent = '📍 ' + near.name;
-   }
-
-   for (const o of orbs) {
-    if (o.cd > 0) {
-     o.cd -= dt;
-     if (o.cd <= 0) {
-      o.x = (Math.random() - 0.5) * 160; o.z = (Math.random() - 0.5) * 160;
-      o.baseY = terrainY(o.x, o.z) + 1.05;
-      o.mesh.position.set(o.x, o.baseY, o.z); o.mesh.visible = true;
-     }
-     continue;
-    }
-    o.mesh.rotation.y = t * 2.2 + o.phase;
-    o.mesh.position.y = o.baseY + Math.sin(t * 2.6 + o.phase) * 0.16;
-    if (Math.hypot(player.position.x - o.x, player.position.z - o.z) < 1.35) {
-     o.mesh.visible = false; o.cd = 12;
-     setBiblico(biblico + 250);
-     promptBar.textContent = '+250 Biblico orb collected!';
-    }
-   }
-
-   for (const a of animals) {
-    a.timer -= dt;
-    if (a.timer <= 0) {
-     a.moving = !a.moving;
-     a.timer = a.moving ? (2 + Math.random() * 2.5) : (1 + Math.random() * 2);
-     a.heading += (Math.random() - 0.5) * 1.8;
-    }
-    if (a.moving) {
-     let nx = a.group.position.x + Math.cos(a.heading) * a.speed * dt;
-     let nz = a.group.position.z - Math.sin(a.heading) * a.speed * dt;
-     if (a.penBounds) {
-      nx = clamp(nx, a.penBounds.minX, a.penBounds.maxX);
-      nz = clamp(nz, a.penBounds.minZ, a.penBounds.maxZ);
-     } else {
-      nx = clamp(nx, -110, 110);
-      nz = clamp(nz, -110, 110);
-     }
-     a.group.position.x = nx;
-     a.group.position.z = nz;
-     pushCollisions(a.group.position, a.r);
-     a.group.rotation.y = a.heading;
-     a.legs.forEach((lg, idx) => { lg.rotation.z = Math.sin(t * 7 + idx * 1.5) * 0.4; });
-    }
-    a.group.position.y = terrainY(a.group.position.x, a.group.position.z);
-   }
-
-   for (const v of villagers) {
-    v.timer -= dt;
-    if (v.timer <= 0) {
-     v.walking = !v.walking;
-     v.timer = v.walking ? (2 + Math.random() * 2) : (1.2 + Math.random() * 2);
-     v.heading = Math.atan2(v.homeZ - v.group.position.z, v.homeX - v.group.position.x) + (Math.random() - 0.5) * 2;
-    }
-    if (v.walking) {
-     v.group.position.x += Math.cos(v.heading) * 1.15 * dt;
-     v.group.position.z += Math.sin(v.heading) * 1.15 * dt;
-     pushCollisions(v.group.position, v.r);
-     v.group.rotation.y = Math.atan2(Math.cos(v.heading), Math.sin(v.heading));
-     for (const l of v.limbs) l.pivot.rotation.x = Math.sin(t * 6 + l.phase) * 0.4;
-    }
-    v.group.position.y = terrainY(v.group.position.x, v.group.position.z);
-   }
-
-   const lookTarget = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
-   if (camMode === 'above') {
-    camera.position.set(player.position.x + Math.sin(camYaw) * 12, player.position.y + 13, player.position.z + Math.cos(camYaw) * 12);
-    camera.lookAt(lookTarget);
-   } else if (camMode === 'eyes') {
-    const eye = new THREE.Vector3(player.position.x, player.position.y + 1.82, player.position.z);
-    camera.position.copy(eye);
-    camera.lookAt(eye.x - Math.sin(camYaw) * 6, eye.y - camPitch * 3, eye.z - Math.cos(camYaw) * 6);
-   } else {
-    const off = new THREE.Vector3(Math.sin(camYaw) * 7.6, 2.85 + camPitch * 2.8, Math.cos(camYaw) * 7.6);
-    camera.position.copy(lookTarget).add(off);
-    const floorY = terrainY(camera.position.x, camera.position.z) + 0.85;
-    if (camera.position.y < floorY) camera.position.y = floorY;
-    camera.lookAt(lookTarget);
-   }
-
-   renderer.render(scene, camera);
-  } catch (_) {}
- }
+function animate(){
  requestAnimationFrame(animate);
-})();
+ const dt=Math.min(clock.getDelta(),.05);
+ const elapsed=clock.elapsedTime;
+ const forward=(keys.has('up')?1:0)-(keys.has('down')?1:0);
+ const side=(keys.has('right')?1:0)-(keys.has('left')?1:0);
+ const moving=forward!==0||side!==0;
+
+ if(waterTexture){
+  waterTexture.offset.y -= dt * 0.22;
+  waterTexture.offset.x = Math.sin(elapsed * 0.6) * 0.04;
+ }
+
+ updateAnimals(dt,elapsed);
+
+ if(moving){
+  const direction=new THREE.Vector3(
+   -Math.sin(cameraYaw)*forward+Math.cos(cameraYaw)*side,
+   0,
+   -Math.cos(cameraYaw)*forward-Math.sin(cameraYaw)*side
+  ).normalize();
+
+  const speed=4.2;
+  player.position.addScaledVector(direction,speed*dt);
+  player.rotation.y=Math.atan2(direction.x,direction.z);
+
+  const walkTime=elapsed*9;
+  for(const limb of player.userData.limbs){
+   const swing=Math.sin(walkTime+limb.phase)*.62;
+   limb.mesh.rotation.x=swing;
+  }
+
+  if(elapsed-lastMoveStatus>.4){
+   statusBox.textContent='Walking · Exploring Eden';
+   lastMoveStatus=elapsed;
+  }
+ }else{
+  for(const limb of player.userData.limbs){
+   limb.mesh.rotation.x*=.78;
+  }
+  if(statusBox.textContent.startsWith('Walking')){
+   statusBox.textContent='Exploring · Garden';
+  }
+ }
+
+ player.position.x=clamp(player.position.x,-110,110);
+ player.position.z=clamp(player.position.z,-110,110);
+ resolveWorldCollisions();
+ player.position.x=clamp(player.position.x,-110,110);
+ player.position.z=clamp(player.position.z,-110,110);
+ player.position.y=terrainHeight(player.position.x,player.position.z);
+
+ const target=new THREE.Vector3(
+  player.position.x,
+  player.position.y+1.55,
+  player.position.z
+ );
+
+ const cameraOffset=new THREE.Vector3(
+  Math.sin(cameraYaw)*8,
+  3.1+cameraPitch*3,
+  Math.cos(cameraYaw)*8
+ );
+
+ camera.position.copy(target).add(cameraOffset);
+ const minCamY = terrainHeight(camera.position.x, camera.position.z) + 0.85;
+ if(camera.position.y < minCamY) camera.position.y = minCamY;
+ camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+
+/* APPWRITE ACCOUNT FOUNDATION */
+let accountClient=null;
+let accountApi=null;
+let accountSdk=null;
+
+const accountLayer=$('account');
+const accountMsg=$('accountMsg');
+const accountSessionBox=$('accountSessionBox');
+const walletBox=$('wallet');
+const topBiblico=$('topBiblico');
+const walletValue=$('walletValue');
+const accountOpenBtn=$('accountOpen');
+const logoutBtn=$('logoutBtn');
+
+function accountMessage(message){
+ accountMsg.textContent=message;
+}
+
+function formatBiblico(amount){
+ const numeric=Number(amount);
+ if(!Number.isFinite(numeric) || numeric<0)return '0';
+ return Math.floor(numeric).toLocaleString();
+}
+
+function setBiblicoBalance(amount,showWallet=true){
+ const formatted=formatBiblico(amount);
+ topBiblico.textContent=formatted;
+ walletValue.textContent=formatted;
+ walletBox.style.display=showWallet?'block':'none';
+}
+
+function extractBalanceFromUser(user){
+ const prefs=user?.prefs || {};
+ const candidates=[
+  prefs.biblico,
+  prefs.biblicoBalance,
+  prefs.balance,
+  user?.biblico
+ ];
+ for(const val of candidates){
+  if(typeof val==='number' && Number.isFinite(val))return val;
+  if(typeof val==='string' && val.trim()!=='' && Number.isFinite(Number(val)))return Number(val);
+ }
+ return 0;
+}
+
+function renderSessionUi(user){
+ if(!user){
+  accountOpenBtn.textContent='Account / Sign in';
+  accountSessionBox.style.display='none';
+  accountSessionBox.textContent='';
+  logoutBtn.style.display='none';
+  setBiblicoBalance(0,false);
+  return;
+ }
+
+ const isGuest=!user.email;
+ const label=isGuest?'Guest Explorer':(user.name || user.email || 'Account');
+ accountOpenBtn.textContent=isGuest?'Guest Account':label;
+ accountSessionBox.style.display='block';
+ accountSessionBox.textContent=isGuest
+  ? 'Signed in as Guest (temporary session).'
+  : `Signed in as ${user.name || 'Member'}${user.email ? ` (${user.email})` : ''}.`;
+ logoutBtn.style.display='block';
+ setBiblicoBalance(extractBalanceFromUser(user),true);
+}
+
+async function loadAccountSdk(){
+ if(accountApi)return;
+ accountMessage('Connecting securely…');
+ accountSdk=await import('https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm');
+ accountClient=new accountSdk.Client()
+  .setEndpoint(APPWRITE_ENDPOINT)
+  .setProject(APPWRITE_PROJECT);
+ accountApi=new accountSdk.Account(accountClient);
+}
+
+async function refreshUserProfile(){
+ if(!accountApi)return null;
+ try{
+  const user=await accountApi.get();
+  renderSessionUi(user);
+  return user;
+ }catch(_){
+  renderSessionUi(null);
+  return null;
+ }
+}
+
+async function checkExistingSession(){
+ try{
+  await loadAccountSdk();
+  const user=await refreshUserProfile();
+  if(user && user.email){
+   await requestWelcomeReward({silentIfNotEligible:true});
+  }
+  accountMessage('');
+ }catch(_){
+  renderSessionUi(null);
+  accountMessage('');
+ }
+}
+
+$('accountOpen').addEventListener('click',()=>{
+ accountLayer.style.display='flex';
+});
+
+$('accountClose').addEventListener('click',()=>{
+ accountLayer.style.display='none';
+});
+
+$('guestBtn').addEventListener('click',async()=>{
+ try{
+  await loadAccountSdk();
+  await accountApi.createAnonymousSession();
+  await refreshUserProfile();
+  accountMessage('Guest session created. Guest progress may be temporary; register to protect it.');
+ }catch(error){
+  accountMessage(error.message||'Guest session failed.');
+ }
+});
+
+$('registerBtn').addEventListener('click',async()=>{
+ try{
+  const name=$('regName').value.trim();
+  const email=$('regEmail').value.trim();
+  const password=$('regPass').value;
+
+  if(!name||!email||password.length<8){
+   accountMessage('Enter a display name, valid email and password of at least 8 characters.');
+   return;
+  }
+
+  await loadAccountSdk();
+  await accountApi.create(accountSdk.ID.unique(),email,password,name);
+  await accountApi.createEmailPasswordSession(email,password);
+  await refreshUserProfile();
+  accountMessage('Account created. Checking welcome bonus eligibility…');
+  await requestWelcomeReward();
+ }catch(error){
+  accountMessage(error.message||'Registration failed.');
+ }
+});
+
+$('loginBtn').addEventListener('click',async()=>{
+ try{
+  const email=$('regEmail').value.trim();
+  const password=$('regPass').value;
+  if(!email||!password){
+   accountMessage('Enter your email and password.');
+   return;
+  }
+  await loadAccountSdk();
+  await accountApi.createEmailPasswordSession(email,password);
+  const user=await refreshUserProfile();
+  accountMessage('Signed in successfully.');
+  if(user && user.email){
+   await requestWelcomeReward({silentIfNotEligible:true});
+  }
+ }catch(error){
+  accountMessage(error.message||'Sign-in failed.');
+ }
+});
+
+$('googleBtn').addEventListener('click',async()=>{
+ try{
+  await loadAccountSdk();
+  await accountApi.createOAuth2Session(
+   'google',
+   window.location.href,
+   window.location.href
+  );
+ }catch(error){
+  accountMessage(error.message||'Google sign-in could not start. Check OAuth provider configuration.');
+ }
+});
+
+$('logoutBtn').addEventListener('click',async()=>{
+ try{
+  await loadAccountSdk();
+  await accountApi.deleteSession('current');
+  renderSessionUi(null);
+  accountMessage('Signed out.');
+ }catch(error){
+  accountMessage(error.message||'Could not sign out.');
+ }
+});
+
+async function requestWelcomeReward(options={}){
+ const {silentIfNotEligible=false}=options;
+ try{
+  const functions=new accountSdk.Functions(accountClient);
+  const result=await functions.createExecution(
+   REWARD_FUNCTION_ID,
+   JSON.stringify({action:'claimWelcomeBonus'}),
+   false,
+   '/',
+   'POST'
+  );
+
+  let payload=null;
+  if(result?.responseBody){
+   try{
+    payload=JSON.parse(result.responseBody);
+   }catch(_){
+    payload=null;
+   }
+  }
+
+  const latestUser=await refreshUserProfile();
+  const balanceFromResponse=
+   payload?.biblico ?? payload?.biblicoBalance ?? payload?.balance;
+
+  if(typeof balanceFromResponse==='number' && Number.isFinite(balanceFromResponse)){
+   setBiblicoBalance(balanceFromResponse,true);
+  }else if(latestUser){
+   setBiblicoBalance(extractBalanceFromUser(latestUser),true);
+  }
+
+  if(result.status==='completed'){
+   if(payload?.message){
+    accountMessage(payload.message);
+   }else if(!silentIfNotEligible){
+    accountMessage('Welcome bonus request completed. The server has processed the request.');
+   }
+  }else if(!silentIfNotEligible){
+   accountMessage('Welcome bonus request submitted for server verification.');
+  }
+ }catch(error){
+  console.error('Welcome reward request:',error);
+  if(!silentIfNotEligible){
+   accountMessage('Your account was created, but the welcome bonus could not be confirmed. Please try again later.');
+  }
+ }
+}
+
+startGame();
 </script>
 </body>
 </html>
