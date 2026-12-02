@@ -3,1000 +3,1205 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Eden Life — Village & Wilderness</title>
+<meta name="theme-color" content="#101b16">
+<title>Eden Life — Global Biblical Multiplayer</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1915;color:#f4f7f2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-#viewport{position:fixed;inset:0}
-#viewport canvas{display:block;width:100%;height:100%;touch-action:none}
-.hud{position:fixed;z-index:10;background:rgba(13,24,19,.8);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);border-radius:14px;padding:10px 14px;font-size:13px}
-#topBar{top:14px;left:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-#titleBadge{font-weight:800;letter-spacing:.4px;color:#b8e09c}
-#zoneBadge{color:#f3d68a;font-weight:600}
-#guideBox{top:14px;right:14px;max-width:260px;line-height:1.45;color:#dce6dc}
-#dpad{position:fixed;left:16px;bottom:18px;z-index:10;display:grid;grid-template-columns:54px 54px 54px;grid-template-rows:54px 54px 54px;gap:6px;user-select:none}
-.keyBtn{border:1px solid rgba(255,255,255,.32);border-radius:14px;background:rgba(18,32,26,.85);color:#fff;font-size:20px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:none}
-.keyBtn:active,.keyBtn.held{background:rgba(110,162,92,.9);color:#0e1712}
-#btnN{grid-column:2;grid-row:1}
-#btnW{grid-column:1;grid-row:2}
-#btnStop{grid-column:2;grid-row:2;font-size:11px}
-#btnE{grid-column:3;grid-row:2}
-#btnS{grid-column:2;grid-row:3}
-#actionBar{position:fixed;right:16px;bottom:18px;z-index:10;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-.actionBtn{border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(20,36,29,.88);color:#f4f7f2;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer}
-.actionBtn:hover{background:rgba(36,61,50,.95)}
-#bootScreen{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(160deg,#13221a,#233a2c)}
-#bootScreen h1{margin:0 0 8px;font-size:28px}
-#bootScreen p{margin:0;color:#cfe0d2}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0e1814;color:#f5f7f3;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#worldHost{position:fixed;inset:0}
+#worldHost canvas{display:block;width:100%;height:100%;touch-action:none}
+
+.glass{background:rgba(15,26,21,.82);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+
+#hudTop{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;z-index:12;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.hudCluster{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+.chip{padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid rgba(255,255,255,.22);background:rgba(16,28,22,.86);color:#f5f7f3}
+.chip.gold{background:rgba(247,214,115,.18);border-color:rgba(247,214,115,.65);color:#ffe79c}
+.chip.static{cursor:default}
+
+/* Camera Mode Stack (Above / Inside / Eyes) */
+#camStack{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:13;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:20px}
+.camBtn{width:64px;padding:9px 6px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(24,39,32,.85);color:#e6efe9;font-size:12px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.camBtn.active{background:#73a85c;color:#0e1711;border-color:#b8e69d}
+
+/* Real-Time Chat Drawer */
+#chatDock{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:14;width:min(330px,calc(100vw - 24px));padding:10px 12px}
+#chatHeader{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#bce3a8;margin-bottom:6px;cursor:pointer}
+#chatBody{display:flex;flex-direction:column;gap:6px}
+#chatLog{height:112px;overflow-y:auto;background:rgba(8,15,12,.65);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px;font-size:12px;line-height:1.4}
+.chatLine{margin-bottom:5px;word-break:break-word}
+.chatHandle{color:#ffd97d;font-weight:700}
+#chatForm{display:flex;gap:6px}
+#chatInput{flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(22,36,29,.95);color:#fff;font-size:13px}
+#chatSend{padding:8px 12px;border-radius:10px;border:0;background:#6ea358;color:#0d1610;font-weight:700;cursor:pointer}
+
+/* Movement Pad */
+#pad{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:13;display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:5px;user-select:none}
+.dirBtn{border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(17,30,24,.88);color:#fff;font-size:19px;font-weight:700;cursor:pointer;touch-action:none}
+.dirBtn:active,.dirBtn.on{background:#73a85c;color:#0f1712}
+#kN{grid-column:2;grid-row:1}
+#kW{grid-column:1;grid-row:2}
+#kStop{grid-column:2;grid-row:2;font-size:10px}
+#kE{grid-column:3;grid-row:2}
+#kS{grid-column:2;grid-row:3}
+
+/* Modals (Profile & Google Sign-In, Biblical Map, Shop) */
+.overlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(4,9,7,.78);backdrop-filter:blur(10px);padding:16px}
+.card{width:min(460px,100%);max-height:88vh;overflow:auto;padding:20px;border-radius:22px}
+.card h2{margin:0 0 6px;font-size:21px}
+.card p{margin:0 0 12px;color:#cbd8ce;font-size:13px}
+.row{display:flex;gap:8px;margin:8px 0}
+.card input,.card button{width:100%;padding:11px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(25,42,34,.95);color:#fff;font:inherit}
+.card button.primary{background:#6fa459;border-color:#88c26f;color:#0c140e;font-weight:800;cursor:pointer}
+.card button.google{background:#ffffff;color:#18221d;font-weight:700;cursor:pointer}
+.card button.ghost{background:transparent;cursor:pointer}
+.statBar{height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:4px 0 10px}
+.statFill{height:100%;background:linear-gradient(90deg,#77b35d,#f5d376)}
+.locItem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;border-radius:14px;background:rgba(23,38,31,.9);border:1px solid rgba(255,255,255,.14)}
+.locItem strong{display:block;color:#ffe496;font-size:14px}
+.locItem span{font-size:12px;color:#c9d7cd}
+.locItem button{width:auto;margin:0;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}
+#msgBox{font-size:13px;color:#ffe08c;margin-top:8px;min-height:18px}
 </style>
 </head>
 <body>
-<div id="viewport"></div>
+<div id="worldHost"></div>
 
-<div id="topBar" class="hud">
- <span id="titleBadge">EDEN LIFE</span>
- <span id="zoneBadge">Village Outskirts</span>
- <span id="coordBadge">X: 0 · Z: 18</span>
+<div id="hudTop">
+ <div class="hudCluster">
+  <div class="chip static">🌿 EDEN LIFE</div>
+  <div class="chip static" id="regionChip">📍 Garden of Eden</div>
+  <div class="chip gold" id="biblicoChip">✦ <span id="biblicoVal">0</span></div>
+ </div>
+ <div class="hudCluster">
+  <button class="chip gold" id="openProfileBtn" type="button">👤 <span id="hudHandle">@explorer</span></button>
+  <button class="chip" id="openMapBtn" type="button">🗺️ Bible Map</button>
+  <button class="chip" id="openShopBtn" type="button">🛍️ Shop</button>
+ </div>
 </div>
 
-<div id="guideBox" class="hud">
- <strong>WASD / Arrows</strong> or pad to walk · <strong>Drag</strong> to orbit camera · Walk into <strong>village cottages</strong> to step inside, or press <strong>E</strong> near a doorway.
+<div id="camStack" class="glass" aria-label="Camera modes">
+ <button class="camBtn" data-cam="above" type="button">🏠<span>Above</span></button>
+ <button class="camBtn active" data-cam="inside" type="button">👤<span>Inside</span></button>
+ <button class="camBtn" data-cam="eyes" type="button">👁️<span>Eyes</span></button>
 </div>
 
-<div id="dpad" aria-label="Movement pad">
- <button id="btnN" class="keyBtn" type="button">▲</button>
- <button id="btnW" class="keyBtn" type="button">◀</button>
- <button id="btnStop" class="keyBtn" type="button">STOP</button>
- <button id="btnE" class="keyBtn" type="button">▶</button>
- <button id="btnS" class="keyBtn" type="button">▼</button>
+<div id="pad" aria-label="Walk controls">
+ <button id="kN" class="dirBtn" type="button">▲</button>
+ <button id="kW" class="dirBtn" type="button">◀</button>
+ <button id="kStop" class="dirBtn" type="button">STOP</button>
+ <button id="kE" class="dirBtn" type="button">▶</button>
+ <button id="kS" class="dirBtn" type="button">▼</button>
 </div>
 
-<div id="actionBar">
- <button id="doorToggleBtn" class="actionBtn" type="button">Step In / Out (E)</button>
- <button id="camResetBtn" class="actionBtn" type="button">Reset Camera</button>
+<div id="chatDock" class="glass">
+ <div id="chatHeader">
+  <span>💬 Global Live Chat (<span id="onlineCount">1</span> online)</span>
+  <span id="chatToggleLabel">Hide</span>
+ </div>
+ <div id="chatBody">
+  <div id="chatLog" aria-live="polite"></div>
+  <form id="chatForm">
+   <input id="chatInput" maxlength="160" placeholder="Say peace or ask a question…" autocomplete="off">
+   <button id="chatSend" type="submit">Send</button>
+  </form>
+ </div>
 </div>
 
-<div id="bootScreen">
- <div>
-  <h1>Eden Life</h1>
-  <p id="bootStatus">Building terrain, river, village cottages, and residents…</p>
+<!-- Profile & Google Sign-In Modal -->
+<div id="profileModal" class="overlay">
+ <div class="card glass">
+  <h2>Explorer Profile & Sign-In</h2>
+  <p id="authStatusText">Sign in with Google or email to sync across devices. Your sign-in email stays private.</p>
+
+  <label style="font-size:12px;color:#cfe0d3">Public Handle (@username)</label>
+  <div class="row">
+   <input id="handleInput" maxlength="20" placeholder="e.g. eden_pilgrim">
+   <button id="saveHandleBtn" class="primary" style="width:auto;white-space:nowrap" type="button">Save Handle</button>
+  </div>
+
+  <div style="font-size:12px;color:#d6e4d9;margin-top:8px">
+   <div>Harmony / Energy: <strong id="needEnergy">92</strong>%</div>
+   <div class="statBar"><div id="barEnergy" class="statFill" style="width:92%"></div></div>
+   <div>Fellowship: <strong id="needSocial">88</strong>%</div>
+   <div class="statBar"><div id="barSocial" class="statFill" style="width:88%"></div></div>
+  </div>
+
+  <button id="googleSignInBtn" class="google" type="button">G · Continue with Google</button>
+  <input id="emailInput" type="email" placeholder="Email (private, never shown publicly)" autocomplete="email">
+  <input id="passInput" type="password" placeholder="Password (8+ chars)" autocomplete="current-password">
+  <div class="row">
+   <button id="emailSignInBtn" class="primary" type="button">Sign In</button>
+   <button id="emailSignUpBtn" type="button">Sign Up</button>
+  </div>
+  <button id="signOutBtn" class="ghost" type="button" style="display:none">Sign Out</button>
+  <div id="msgBox"></div>
+  <button id="closeProfileBtn" class="ghost" type="button">Close</button>
+ </div>
+</div>
+
+<!-- Biblical Locations Map Modal -->
+<div id="mapModal" class="overlay">
+ <div class="card glass">
+  <h2>🗺️ Locations Across the Bible</h2>
+  <p>Select any sacred location to travel there instantly and explore its landmarks, bridges, and villages.</p>
+  <div id="bibleLocationsList"></div>
+  <button id="closeMapBtn" class="ghost" type="button">Close Map</button>
+ </div>
+</div>
+
+<!-- Eden Shop Modal -->
+<div id="shopModal" class="overlay">
+ <div class="card glass">
+  <h2>🛍️ Eden Provision Shop</h2>
+  <p>Spend Biblico on upgrades and orbs. Balance: <strong id="shopBiblicoVal">0</strong></p>
+  <div id="shopList"></div>
+  <button id="closeShopBtn" class="ghost" type="button">Close Shop</button>
  </div>
 </div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const viewport = document.getElementById('viewport');
-const zoneBadge = document.getElementById('zoneBadge');
-const coordBadge = document.getElementById('coordBadge');
-const bootScreen = document.getElementById('bootScreen');
-const bootStatus = document.getElementById('bootStatus');
+const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT = '6b0c8a13000258d6959b';
+const REWARD_FUNCTION_ID = '6b0d9326002c4bf99b7c';
+// Optional global WebSocket server URL (e.g. "wss://your-relay.example.com") for cross-network multiplayer
+const MULTIPLAYER_WS_URL = '';
 
-const PLAYER_RADIUS = 0.48;
-const WALK_SPEED = 5.0;
-const WORLD_LIMIT = 115;
+const BIBLE_LOCATIONS = [
+ { id: 'eden', name: 'Garden of Eden', note: 'Lush orchards, peaceful streams, and gentle creatures', x: -24, z: 24 },
+ { id: 'jordan', name: 'River Jordan', note: 'Crossing bridges and sunlit riverbanks', x: 4, z: 0 },
+ { id: 'bethlehem', name: 'Bethlehem Village', note: 'Stone cottages with open interiors & villagers', x: 28, z: 22 },
+ { id: 'jerusalem', name: 'Jerusalem Gates', note: 'Ancient courtyards, plazas, and fellowship', x: 30, z: -24 },
+ { id: 'olives', name: 'Mount of Olives', note: 'Highridge overlook & olive groves', x: -28, z: -26 }
+];
 
-const pressed = new Set();
-const activePointers = new Map();
-const solidCircles = []; // { x, z, radius, tag }
-const houses = [];       // { name, centerX, centerZ, width, depth, doorX, doorZ, yaw }
-const npcs = [];         // fellow villagers
-const fauna = [];        // quadrupeds & birds
+const SHOP_ITEMS = [
+ { id: 'swift_stride', title: 'Pilgrim Stride Boots', desc: '+45% walking speed', cost: 500 },
+ { id: 'golden_robe', title: 'Golden Mantle', desc: 'Shining gold cloak on your avatar', cost: 1200 },
+ { id: 'orb_bundle', title: 'Orb Blessing (+1,000 Biblico)', desc: 'Adds 1,000 Biblico immediately', cost: 250 }
+];
 
-let scene, camera, renderer, sunLight, hemiLight, clock;
-let playerRoot, playerLimbs;
-let activeHouse = null;
-let waterTex = null;
-let camYaw = 0;
-let camPitch = 0.34;
-let isDragging = false;
-let ptrX = 0;
-let ptrY = 0;
+const host = document.getElementById('worldHost');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-function clamp(v, lo, hi) {
- return Math.max(lo, Math.min(hi, v));
+// River centerline X for any Z so bridges & terrain align
+function riverCenterX(z) {
+ return 4 + Math.sin(z * 0.035) * 9;
 }
 
-// Flattens village clearings while keeping rolling hills & river valley natural
-function getGroundHeight(x, z) {
- const raw =
-  Math.sin(x * 0.05) * 2.1 +
-  Math.cos(z * 0.045) * 1.9 +
-  Math.sin((x + z) * 0.024) * 2.8 +
-  Math.max(0, Math.hypot(x, z) - 65) * 0.04;
-
- // Village clearing around (-18, 12)
- const dVillage = Math.hypot(x + 18, z - 12);
- const villageBlend = clamp((dVillage - 14) / 14, 0, 1);
- const villageFloor = 0.6;
-
- // Second hamlet around (34, -26)
- const dHamlet = Math.hypot(x - 34, z + 26);
- const hamletBlend = clamp((dHamlet - 11) / 12, 0, 1);
- const hamletFloor = 1.1;
-
- let h = raw;
- h = villageFloor * (1 - villageBlend) + h * villageBlend;
- h = hamletFloor * (1 - hamletBlend) + h * hamletBlend;
- return h;
+function isOnBridge(x, z) {
+ for (const bz of [-24, 22]) {
+  if (Math.abs(z - bz) < 2.3 && Math.abs(x - riverCenterX(bz)) < 8.5) {
+   return true;
+  }
+ }
+ return false;
 }
 
-function makeCanvasTexture(mode) {
- const canvas = document.createElement('canvas');
- canvas.width = 256;
- canvas.height = 256;
- const ctx = canvas.getContext('2d');
+function getTerrainY(x, z) {
+ const rx = riverCenterX(z);
+ const distRiver = Math.abs(x - rx);
+ const riverCarve = distRiver < 6.2 ? -(1 - distRiver / 6.2) * 1.45 : 0;
+
+ const hills =
+  Math.sin(x * 0.045) * 2.0 +
+  Math.cos(z * 0.045) * 1.8 +
+  Math.sin((x + z) * 0.022) * 2.4;
+
+ // Flatten village & landmark clearings slightly
+ let flatten = 1;
+ for (const loc of BIBLE_LOCATIONS) {
+  const d = Math.hypot(x - loc.x, z - loc.z);
+  if (d < 14) flatten = Math.min(flatten, clamp((d - 6) / 8, 0, 1));
+ }
+
+ let y = hills * flatten + riverCarve * flatten;
+ if (isOnBridge(x, z)) {
+  y = Math.max(y, 0.35);
+ }
+ return y;
+}
+
+// Procedural canvas textures
+function makeTex(kind) {
+ const c = document.createElement('canvas');
+ c.width = c.height = 256;
+ const ctx = c.getContext('2d');
  const img = ctx.createImageData(256, 256);
- const data = img.data;
-
  for (let y = 0; y < 256; y++) {
   for (let x = 0; x < 256; x++) {
    const i = (y * 256 + x) * 4;
-   const u = x / 256;
-   const v = y / 256;
-   if (mode === 'meadow') {
-    const wave = Math.sin(u * 31.4) * Math.cos(v * 31.4) * 0.25 +
-     Math.sin((u + v) * 62.8) * 0.15;
-    const grain = ((Math.sin(x * 19.19 + y * 47.73) * 43758.5453) % 1);
-    const shade = clamp(0.86 + wave + grain * 0.14, 0.65, 1.15);
-    data[i] = clamp(98 * shade, 0, 255);
-    data[i + 1] = clamp(138 * shade, 0, 255);
-    data[i + 2] = clamp(76 * shade, 0, 255);
-    data[i + 3] = 255;
-   } else if (mode === 'bark') {
-    const ridges = Math.sin(u * 100.5 + Math.sin(v * 25.1) * 3.0) * 0.5 + 0.5;
-    const shade = 0.72 + ridges * 0.34;
-    data[i] = clamp(104 * shade, 0, 255);
-    data[i + 1] = clamp(74 * shade, 0, 255);
-    data[i + 2] = clamp(50 * shade, 0, 255);
-    data[i + 3] = 255;
-   } else if (mode === 'plank') {
-    const plankEdge = (y % 64 < 3) ? 0.55 : 1.0;
-    const streak = 0.88 + Math.sin(u * 50.2 + Math.floor(y / 64) * 2.1) * 0.08;
-    const s = plankEdge * streak;
-    data[i] = clamp(134 * s, 0, 255);
-    data[i + 1] = clamp(96 * s, 0, 255);
-    data[i + 2] = clamp(62 * s, 0, 255);
-    data[i + 3] = 255;
+   const u = x / 256, v = y / 256;
+   if (kind === 'grass') {
+    const n = 0.86 + Math.sin(u * 31.4) * Math.cos(v * 31.4) * 0.14;
+    img.data[i] = clamp(94 * n, 0, 255);
+    img.data[i + 1] = clamp(136 * n, 0, 255);
+    img.data[i + 2] = clamp(74 * n, 0, 255);
+   } else if (kind === 'bark') {
+    const n = 0.72 + Math.sin(u * 94 + Math.sin(v * 25) * 3) * 0.28;
+    img.data[i] = clamp(104 * n, 0, 255);
+    img.data[i + 1] = clamp(73 * n, 0, 255);
+    img.data[i + 2] = clamp(48 * n, 0, 255);
+   } else if (kind === 'wood') {
+    const plank = (y % 64 < 3) ? 0.55 : 1;
+    img.data[i] = clamp(138 * plank, 0, 255);
+    img.data[i + 1] = clamp(98 * plank, 0, 255);
+    img.data[i + 2] = clamp(62 * plank, 0, 255);
    } else {
-    const r1 = Math.sin(u * 37.7 + v * 18.8);
-    const r2 = Math.cos(v * 50.2 - u * 25.1);
-    const glow = clamp(0.5 + (r1 + r2) * 0.25, 0, 1);
-    data[i] = clamp(46 + glow * 90, 0, 255);
-    data[i + 1] = clamp(132 + glow * 85, 0, 255);
-    data[i + 2] = clamp(166 + glow * 72, 0, 255);
-    data[i + 3] = 235;
+    const w = 0.5 + (Math.sin(u * 37.7 + v * 18.8) + Math.cos(v * 50 - u * 25)) * 0.25;
+    img.data[i] = clamp(42 + w * 90, 0, 255);
+    img.data[i + 1] = clamp(134 + w * 86, 0, 255);
+    img.data[i + 2] = clamp(170 + w * 68, 0, 255);
    }
+   img.data[i + 3] = 255;
   }
  }
  ctx.putImageData(img, 0, 0);
- const tex = new THREE.CanvasTexture(canvas);
- tex.wrapS = THREE.RepeatWrapping;
- tex.wrapT = THREE.RepeatWrapping;
+ const tex = new THREE.CanvasTexture(c);
+ tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
  tex.colorSpace = THREE.SRGBColorSpace;
- if (mode === 'meadow') tex.repeat.set(36, 36);
- else if (mode === 'bark') tex.repeat.set(2, 4);
- else if (mode === 'plank') tex.repeat.set(3, 3);
- else tex.repeat.set(3, 26);
+ if (kind === 'grass') tex.repeat.set(36, 36);
+ if (kind === 'bark') tex.repeat.set(2, 4);
+ if (kind === 'wood') tex.repeat.set(3, 2);
+ if (kind === 'water') tex.repeat.set(3, 28);
  return tex;
 }
 
-function initScene() {
- scene = new THREE.Scene();
- scene.background = new THREE.Color(0x9ac8db);
- scene.fog = new THREE.FogExp2(0x9ac8db, 0.005);
+// Scene & Camera setup
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x98c7dc);
+scene.fog = new THREE.FogExp2(0x98c7dc, 0.0048);
 
- camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 320);
- renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
- renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
- renderer.setSize(innerWidth, innerHeight);
- renderer.shadowMap.enabled = true;
- renderer.shadowMap.type = THREE.PCFSoftShadowMap;
- renderer.outputColorSpace = THREE.SRGBColorSpace;
- renderer.toneMapping = THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure = 1.05;
- viewport.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 340);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+host.appendChild(renderer.domElement);
 
- hemiLight = new THREE.HemisphereLight(0xe2f5ff, 0x4c663c, 2.0);
- scene.add(hemiLight);
+const hemiLight = new THREE.HemisphereLight(0xe4f6ff, 0x4c683d, 2.05);
+scene.add(hemiLight);
+const sunLight = new THREE.DirectionalLight(0xfff2d4, 3.0);
+sunLight.position.set(-45, 65, 35);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+scene.add(sunLight);
 
- sunLight = new THREE.DirectionalLight(0xfff1d2, 3.0);
- sunLight.position.set(-42, 62, 36);
- sunLight.castShadow = true;
- sunLight.shadow.mapSize.set(1024, 1024);
- sunLight.shadow.camera.left = -75;
- sunLight.shadow.camera.right = 75;
- sunLight.shadow.camera.top = 75;
- sunLight.shadow.camera.bottom = -75;
- scene.add(sunLight);
- scene.add(sunLight.target);
+// Colliders & Entities
+const colliders = []; // { x, z, r }
+const houses = [];
+const animals = [];
+const npcs = [];
+const remotePlayers = new Map(); // id -> { group, limbs, targetPos, targetYaw, handle }
+const orbs = [];
 
- buildTerrain();
- buildRiverAndPaths();
- buildVillageAndHouses();
- buildTreesAndStones();
- buildAnimals();
- buildFellowPeople();
- buildPlayerHumanoid();
+// Terrain
+const groundGeo = new THREE.PlaneGeometry(250, 250, 140, 140);
+groundGeo.rotateX(-Math.PI / 2);
+const gPos = groundGeo.attributes.position;
+for (let i = 0; i < gPos.count; i++) {
+ gPos.setY(i, getTerrainY(gPos.getX(i), gPos.getZ(i)));
 }
+groundGeo.computeVertexNormals();
+const groundMesh = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: makeTex('grass'), roughness: 0.94 }));
+groundMesh.receiveShadow = true;
+scene.add(groundMesh);
 
-function buildTerrain() {
- const geo = new THREE.PlaneGeometry(250, 250, 140, 140);
- geo.rotateX(-Math.PI / 2);
- const pos = geo.attributes.position;
- const colors = new Float32Array(pos.count * 3);
- const cValley = new THREE.Color(0x5c7f47);
- const cMeadow = new THREE.Color(0x789958);
- const cRidge = new THREE.Color(0x959d7e);
- const tmp = new THREE.Color();
-
- for (let i = 0; i < pos.count; i++) {
-  const x = pos.getX(i);
-  const z = pos.getZ(i);
-  const y = getGroundHeight(x, z);
-  pos.setY(i, y);
-
-  const t = clamp((y + 2) / 9, 0, 1);
-  if (t < 0.5) tmp.copy(cValley).lerp(cMeadow, t / 0.5);
-  else tmp.copy(cMeadow).lerp(cRidge, (t - 0.5) / 0.5);
-
-  colors[i * 3] = tmp.r;
-  colors[i * 3 + 1] = tmp.g;
-  colors[i * 3 + 2] = tmp.b;
+// River ribbon
+const waterTex = makeTex('water');
+const riverPts = [];
+for (let z = -120; z <= 120; z += 15) riverPts.push(new THREE.Vector3(riverCenterX(z), 0, z));
+const riverCurve = new THREE.CatmullRomCurve3(riverPts);
+const rSegs = 140, rVerts = [], rIdx = [];
+for (let i = 0; i <= rSegs; i++) {
+ const t = i / rSegs, p = riverCurve.getPoint(t), tan = riverCurve.getTangent(t);
+ const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+ for (const s of [-1, 1]) {
+  const vx = p.x + perp.x * 5.2 * s, vz = p.z + perp.z * 5.2 * s;
+  rVerts.push(vx, getTerrainY(vx, vz) + 0.25, vz);
  }
- geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
- geo.computeVertexNormals();
-
- const mesh = new THREE.Mesh(
-  geo,
-  new THREE.MeshStandardMaterial({
-   map: makeCanvasTexture('meadow'),
-   vertexColors: true,
-   roughness: 0.94,
-   metalness: 0.02
-  })
- );
- mesh.receiveShadow = true;
- scene.add(mesh);
 }
+for (let i = 0; i < rSegs; i++) {
+ const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+ rIdx.push(a, c, b, b, c, d);
+}
+const riverGeo = new THREE.BufferGeometry();
+riverGeo.setAttribute('position', new THREE.Float32BufferAttribute(rVerts, 3));
+riverGeo.setIndex(rIdx);
+riverGeo.computeVertexNormals();
+const riverMesh = new THREE.Mesh(riverGeo, new THREE.MeshStandardMaterial({
+ map: waterTex, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.9
+}));
+scene.add(riverMesh);
 
-function buildStrip(pts, width, mat) {
- const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
- const segs = 160;
- const verts = [];
- const indices = [];
- for (let i = 0; i <= segs; i++) {
-  const t = i / segs;
-  const p = curve.getPoint(t);
-  const tan = curve.getTangent(t);
-  const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-  for (const s of [-1, 1]) {
-   const vx = p.x + perp.x * width * 0.5 * s;
-   const vz = p.z + perp.z * width * 0.5 * s;
-   verts.push(vx, getGroundHeight(vx, vz) + 0.12, vz);
+// Bridges across the river
+const woodMat = new THREE.MeshStandardMaterial({ map: makeTex('wood'), roughness: 0.85 });
+for (const bz of [-24, 22]) {
+ const bx = riverCenterX(bz);
+ const bridgeGroup = new THREE.Group();
+ bridgeGroup.position.set(bx, 0.42, bz);
+ const deck = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.28, 4.0), woodMat);
+ deck.castShadow = true;
+ deck.receiveShadow = true;
+ bridgeGroup.add(deck);
+ for (const rz of [-1.85, 1.85]) {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.14, 0.14), woodMat);
+  rail.position.set(0, 0.85, rz);
+  bridgeGroup.add(rail);
+  for (let px = -7; px <= 7; px += 2.33) {
+   const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.16), woodMat);
+   post.position.set(px, 0.45, rz);
+   bridgeGroup.add(post);
   }
  }
- for (let i = 0; i < segs; i++) {
-  const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-  indices.push(a, c, b, b, c, d);
- }
- const geo = new THREE.BufferGeometry();
- geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
- geo.setIndex(indices);
- geo.computeVertexNormals();
- const strip = new THREE.Mesh(geo, mat);
- strip.receiveShadow = true;
- scene.add(strip);
+ scene.add(bridgeGroup);
 }
 
-function buildRiverAndPaths() {
- waterTex = makeCanvasTexture('water');
- const riverPts = [
-  [4, -120],
-  [14, -75],
-  [3, -32],
-  [12, 12],
-  [4, 58],
-  [16, 120]
- ];
- buildStrip(riverPts, 15.0, new THREE.MeshStandardMaterial({ color: 0x8f9d73, roughness: 0.96 }));
- buildStrip(
-  riverPts,
-  10.4,
-  new THREE.MeshStandardMaterial({
-   map: waterTex,
-   roughness: 0.16,
-   metalness: 0.25,
-   transparent: true,
-   opacity: 0.9
-  })
- );
+// Humanoid rig builder
+function makeHumanoid({ skin = 0xc58d68, shirt = 0x769e6d, pants = 0x3b4854, hair = 0x473427 }) {
+ const group = new THREE.Group();
+ const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.72 });
+ const shirtMat = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.85 });
+ const pantsMat = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.9 });
+ const hairMat = new THREE.MeshStandardMaterial({ color: hair, roughness: 0.8 });
 
- // Village path connecting cottages
- buildStrip(
-  [[-26, 22], [-18, 12], [-8, 10], [2, 14]],
-  3.0,
-  new THREE.MeshStandardMaterial({ color: 0xb7a27c, roughness: 0.95 })
- );
- buildStrip(
-  [[24, -18], [34, -26], [42, -33]],
-  2.6,
-  new THREE.MeshStandardMaterial({ color: 0xb7a27c, roughness: 0.95 })
- );
-}
-
-// Builds a cottage with open front doorway, interior walls, floor, table, bed, and lantern
-function createEnterableHouse(spec) {
- const { name, x, z, width = 7.2, depth = 6.4, wallColor = 0xe6dcc8, roofColor = 0x8c4a32 } = spec;
- const groundY = getGroundHeight(x, z);
- const house = new THREE.Group();
- house.position.set(x, groundY, z);
-
- const wallH = 3.2;
- const wallT = 0.35;
- const doorW = 1.7;
- const sideW = (width - doorW) * 0.5;
-
- const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.88 });
- const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3d28, roughness: 0.9 });
- const floorMat = new THREE.MeshStandardMaterial({ map: makeCanvasTexture('plank'), roughness: 0.85 });
- const roofMat = new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.82 });
-
- // Interior wooden floor
- const floor = new THREE.Mesh(new THREE.BoxGeometry(width - 0.2, 0.16, depth - 0.2), floorMat);
- floor.position.y = 0.08;
- floor.receiveShadow = true;
- house.add(floor);
-
- // Back wall
- const backWall = new THREE.Mesh(new THREE.BoxGeometry(width, wallH, wallT), wallMat);
- backWall.position.set(0, wallH * 0.5, -depth * 0.5 + wallT * 0.5);
- backWall.castShadow = true;
- backWall.receiveShadow = true;
- house.add(backWall);
-
- // Left & right walls
- const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, depth), wallMat);
- leftWall.position.set(-width * 0.5 + wallT * 0.5, wallH * 0.5, 0);
- leftWall.castShadow = true;
- leftWall.receiveShadow = true;
- house.add(leftWall);
-
- const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, depth), wallMat);
- rightWall.position.set(width * 0.5 - wallT * 0.5, wallH * 0.5, 0);
- rightWall.castShadow = true;
- rightWall.receiveShadow = true;
- house.add(rightWall);
-
- // Front wall split around doorway (+Z is front)
- const frontZ = depth * 0.5 - wallT * 0.5;
- const frontL = new THREE.Mesh(new THREE.BoxGeometry(sideW, wallH, wallT), wallMat);
- frontL.position.set(-(doorW * 0.5 + sideW * 0.5), wallH * 0.5, frontZ);
- frontL.castShadow = true;
- frontL.receiveShadow = true;
- house.add(frontL);
-
- const frontR = new THREE.Mesh(new THREE.BoxGeometry(sideW, wallH, wallT), wallMat);
- frontR.position.set(doorW * 0.5 + sideW * 0.5, wallH * 0.5, frontZ);
- frontR.castShadow = true;
- frontR.receiveShadow = true;
- house.add(frontR);
-
- const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, wallH - 2.25, wallT), timberMat);
- lintel.position.set(0, 2.25 + (wallH - 2.25) * 0.5, frontZ);
- lintel.castShadow = true;
- house.add(lintel);
-
- // Sloped roof
- const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(width, depth) * 0.76, 2.3, 4), roofMat);
- roof.position.set(0, wallH + 1.12, 0);
- roof.rotation.y = Math.PI * 0.25;
- roof.castShadow = true;
- house.add(roof);
-
- // Interior furniture so entering a house feels alive
- const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.9), timberMat);
- tableTop.position.set(-1.3, 0.85, -1.1);
- tableTop.castShadow = true;
- tableTop.receiveShadow = true;
- house.add(tableTop);
-
- for (const lx of [-1.9, -0.7]) {
-  for (const lz of [-1.45, -0.75]) {
-   const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.85, 0.1), timberMat);
-   leg.position.set(lx, 0.425, lz);
-   house.add(leg);
-  }
- }
-
- const bed = new THREE.Mesh(
-  new THREE.BoxGeometry(1.45, 0.45, 2.1),
-  new THREE.MeshStandardMaterial({ color: 0x56778c, roughness: 0.9 })
- );
- bed.position.set(1.75, 0.28, -1.2);
- bed.castShadow = true;
- bed.receiveShadow = true;
- house.add(bed);
-
- const hearthLight = new THREE.PointLight(0xffb866, 2.2, 10);
- hearthLight.position.set(0, 2.2, -0.4);
- house.add(hearthLight);
-
- scene.add(house);
-
- // Register solid colliders along outer walls (leaving doorway gap at z = +depth/2)
- const step = 1.25;
- for (let wx = -width * 0.5 + 0.5; wx <= width * 0.5 - 0.5; wx += step) {
-  // Back wall
-  solidCircles.push({ x: x + wx, z: z - depth * 0.5 + 0.2, radius: 0.65, tag: 'wall' });
-  // Front wall outside doorway opening
-  if (Math.abs(wx) > doorW * 0.5 + 0.35) {
-   solidCircles.push({ x: x + wx, z: z + depth * 0.5 - 0.2, radius: 0.65, tag: 'wall' });
-  }
- }
- for (let wz = -depth * 0.5 + 0.5; wz <= depth * 0.5 - 0.5; wz += step) {
-  solidCircles.push({ x: x - width * 0.5 + 0.2, z: z + wz, radius: 0.65, tag: 'wall' });
-  solidCircles.push({ x: x + width * 0.5 - 0.2, z: z + wz, radius: 0.65, tag: 'wall' });
- }
-
- houses.push({
-  name,
-  centerX: x,
-  centerZ: z,
-  width,
-  depth,
-  doorX: x,
-  doorZ: z + depth * 0.5
- });
-}
-
-function buildVillageAndHouses() {
- const specs = [
-  { name: 'Meadow Cottage', x: -21, z: 7, width: 7.4, depth: 6.6, wallColor: 0xebe0ca, roofColor: 0x914c34 },
-  { name: 'Baker’s House', x: -13, z: 16, width: 7.0, depth: 6.2, wallColor: 0xdfd3bc, roofColor: 0x6f533b },
-  { name: 'Hillside Homestead', x: 34, z: -26, width: 7.6, depth: 6.8, wallColor: 0xe8dec9, roofColor: 0x7d4935 }
- ];
- for (const s of specs) createEnterableHouse(s);
-}
-
-function buildTreesAndStones() {
- const barkTex = makeCanvasTexture('bark');
- const trunkGeo = new THREE.CylinderGeometry(0.22, 0.44, 1, 9);
- trunkGeo.translate(0, 0.5, 0);
- const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: 0x8c684b, roughness: 0.95 });
-
- const crownGeo = new THREE.IcosahedronGeometry(1.75, 2);
- const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
- const leafColors = [0x2d5939, 0x3f7543, 0x578347, 0x284e34];
-
- const treeData = [];
- for (let i = 0; i < 110; i++) {
-  const x = (Math.random() - 0.5) * 210;
-  const z = (Math.random() - 0.5) * 210;
-  // Keep clear of starting point, river, and village clearings
-  if (Math.hypot(x, z - 18) < 6) continue;
-  if (Math.abs(x - (8 + Math.sin(z * 0.04) * 8)) < 9) continue;
-  if (Math.hypot(x + 18, z - 12) < 13) continue;
-  if (Math.hypot(x - 34, z + 26) < 11) continue;
-
-  const h = 3.2 + Math.random() * 1.9;
-  const y = getGroundHeight(x, z);
-  const trunkRadius = 0.42;
-  treeData.push({ x, y, z, h });
-  solidCircles.push({ x, z, radius: trunkRadius, tag: 'tree' });
- }
-
- const dummy = new THREE.Object3D();
- const tmpCol = new THREE.Color();
-
- const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeData.length);
- trunks.castShadow = true;
- trunks.receiveShadow = true;
-
- const clustersPerTree = 5;
- const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treeData.length * clustersPerTree);
- crowns.castShadow = true;
- crowns.receiveShadow = true;
-
- let cIdx = 0;
- treeData.forEach((t, i) => {
-  dummy.position.set(t.x, t.y, t.z);
-  dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
-  dummy.scale.set(1, t.h, 1);
-  dummy.updateMatrix();
-  trunks.setMatrixAt(i, dummy.matrix);
-
-  for (let k = 0; k < clustersPerTree; k++) {
-   const s = (1.45 + Math.random() * 0.65) / 1.75;
-   dummy.position.set(
-    t.x + (Math.random() - 0.5) * 1.5,
-    t.y + t.h * 0.78 + k * 0.52,
-    t.z + (Math.random() - 0.5) * 1.5
-   );
-   dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-   dummy.scale.set(s * 1.2, s * 0.9, s * 1.2);
-   dummy.updateMatrix();
-   crowns.setMatrixAt(cIdx, dummy.matrix);
-   tmpCol.setHex(leafColors[Math.floor(Math.random() * leafColors.length)]);
-   crowns.setColorAt(cIdx, tmpCol);
-   cIdx++;
-  }
- });
- trunks.instanceMatrix.needsUpdate = true;
- crowns.instanceMatrix.needsUpdate = true;
- if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
- scene.add(trunks, crowns);
-
- // Solid stones / boulders
- const stoneCount = 56;
- const stoneGeo = new THREE.DodecahedronGeometry(1, 1);
- const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7b786e, roughness: 0.92, metalness: 0.04 });
- const stones = new THREE.InstancedMesh(stoneGeo, stoneMat, stoneCount);
- stones.castShadow = true;
- stones.receiveShadow = true;
-
- for (let i = 0; i < stoneCount; i++) {
-  const x = (Math.random() - 0.5) * 195;
-  const z = (Math.random() - 0.5) * 195;
-  if (Math.hypot(x, z - 18) < 5) continue;
-  if (Math.hypot(x + 18, z - 12) < 11) continue;
-  if (Math.hypot(x - 34, z + 26) < 9) continue;
-
-  const r = 0.55 + Math.random() * 1.15;
-  const y = getGroundHeight(x, z) + r * 0.3;
-  dummy.position.set(x, y, z);
-  dummy.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 2);
-  dummy.scale.set(r * 1.15, r * 0.8, r);
-  dummy.updateMatrix();
-  stones.setMatrixAt(i, dummy.matrix);
-  solidCircles.push({ x, z, radius: r * 0.95, tag: 'stone' });
- }
- stones.instanceMatrix.needsUpdate = true;
- scene.add(stones);
-}
-
-function createHumanoidRig({ skinHex, shirtHex, pantsHex, hairHex }) {
- const root = new THREE.Group();
- const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.72 });
- const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.86 });
- const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.9 });
- const hairMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.82 });
-
- const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), pantsMat);
- pelvis.scale.set(1.1, 0.7, 0.9);
- pelvis.position.y = 0.92;
- pelvis.castShadow = true;
- root.add(pelvis);
-
- const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.56, 6, 10), shirtMat);
- torso.scale.set(1.1, 1.0, 0.82);
+ const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.56, 6, 10), shirtMat);
+ torso.scale.set(1.08, 1, 0.82);
  torso.position.y = 1.34;
  torso.castShadow = true;
- root.add(torso);
+ group.add(torso);
 
- const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), skinMat);
+ const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), skinMat);
  head.scale.set(0.92, 1.1, 0.96);
- head.position.y = 1.92;
+ head.position.y = 1.9;
  head.castShadow = true;
- root.add(head);
+ group.add(head);
 
- const hair = new THREE.Mesh(
-  new THREE.SphereGeometry(0.222, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
-  hairMat
- );
- hair.position.set(0, 1.95, -0.02);
- hair.rotation.x = -0.1;
- root.add(hair);
+ const cap = new THREE.Mesh(new THREE.SphereGeometry(0.212, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
+ cap.position.set(0, 1.93, -0.02);
+ cap.rotation.x = -0.1;
+ group.add(cap);
 
  const limbs = [];
  for (const side of [-1, 1]) {
   const arm = new THREE.Group();
-  arm.position.set(side * 0.34, 1.56, 0);
-  const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.56, 4, 8), shirtMat);
-  sleeve.position.y = -0.32;
+  arm.position.set(side * 0.33, 1.56, 0);
+  const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.54, 4, 8), shirtMat);
+  sleeve.position.y = -0.3;
   sleeve.castShadow = true;
   arm.add(sleeve);
-  root.add(arm);
+  group.add(arm);
   limbs.push({ pivot: arm, phase: side * Math.PI });
 
   const leg = new THREE.Group();
-  leg.position.set(side * 0.13, 0.86, 0);
-  const trouser = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.72, 4, 8), pantsMat);
+  leg.position.set(side * 0.13, 0.88, 0);
+  const trouser = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.72, 4, 8), pantsMat);
   trouser.position.y = -0.4;
   trouser.castShadow = true;
   leg.add(trouser);
-  root.add(leg);
+  group.add(leg);
   limbs.push({ pivot: leg, phase: side * Math.PI + Math.PI * 0.5 });
  }
-
- return { root, limbs };
+ return { group, limbs, shirtMat };
 }
 
-function buildPlayerHumanoid() {
- const rig = createHumanoidRig({
-  skinHex: 0xc28a66,
-  shirtHex: 0x7da372,
-  pantsHex: 0x3b4956,
-  hairHex: 0x4b382a
- });
- playerRoot = rig.root;
- playerLimbs = rig.limbs;
- playerRoot.position.set(0, getGroundHeight(0, 18), 18);
- resolveCircles(playerRoot.position, PLAYER_RADIUS);
- scene.add(playerRoot);
-}
+// Enterable Houses in Bethlehem & Jerusalem
+function makeHouse(name, x, z, wallHex = 0xe8dec8, roofHex = 0x8b4c35) {
+ const w = 7.2, d = 6.2, h = 3.1, t = 0.35, doorW = 1.7, sideW = (w - doorW) * 0.5;
+ const house = new THREE.Group();
+ house.position.set(x, getTerrainY(x, z), z);
 
-function buildFellowPeople() {
- const villagers = [
-  { x: -16, z: 11, shirtHex: 0xb87a56, pantsHex: 0x463d35, hairHex: 0x241c17 },
-  { x: -20, z: 14, shirtHex: 0x6b8cae, pantsHex: 0x38424d, hairHex: 0x6e4e35 },
-  { x: -11, z: 13, shirtHex: 0xc49a52, pantsHex: 0x453d34, hairHex: 0x3d2c20 },
-  { x: 32, z: -22, shirtHex: 0x8e6b9c, pantsHex: 0x3a3642, hairHex: 0x1e1916 },
-  { x: 36, z: -24, shirtHex: 0x689c7b, pantsHex: 0x34423b, hairHex: 0x8c6743 }
- ];
+ const wallMat = new THREE.MeshStandardMaterial({ color: wallHex, roughness: 0.88 });
+ const roofMat = new THREE.MeshStandardMaterial({ color: roofHex, roughness: 0.82 });
 
- for (const v of villagers) {
-  const rig = createHumanoidRig({
-   skinHex: 0xb9825e,
-   shirtHex: v.shirtHex,
-   pantsHex: v.pantsHex,
-   hairHex: v.hairHex
-  });
-  rig.root.position.set(v.x, getGroundHeight(v.x, v.z), v.z);
-  scene.add(rig.root);
-  npcs.push({
-   root: rig.root,
-   limbs: rig.limbs,
-   homeX: v.x,
-   homeZ: v.z,
-   heading: Math.random() * Math.PI * 2,
-   timer: 1 + Math.random() * 2.5,
-   walking: true
-  });
- }
-}
+ const floor = new THREE.Mesh(new THREE.BoxGeometry(w - 0.2, 0.14, d - 0.2), woodMat);
+ floor.position.y = 0.07;
+ floor.receiveShadow = true;
+ house.add(floor);
 
-function buildAnimals() {
- const coatMat = new THREE.MeshStandardMaterial({ color: 0x8e633f, roughness: 0.85 });
- const legMat = new THREE.MeshStandardMaterial({ color: 0x2c231e, roughness: 0.92 });
- const birdMat = new THREE.MeshStandardMaterial({ color: 0xf4f7f8, roughness: 0.75 });
+ const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), wallMat);
+ back.position.set(0, h * 0.5, -d * 0.5 + t * 0.5);
+ back.castShadow = true;
+ house.add(back);
 
- for (let i = 0; i < 8; i++) {
-  const beast = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.82, 4, 8), coatMat);
-  body.rotation.z = Math.PI * 0.5;
-  body.position.y = 0.76;
-  body.castShadow = true;
-  beast.add(body);
+ const left = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), wallMat);
+ left.position.set(-w * 0.5 + t * 0.5, h * 0.5, 0);
+ left.castShadow = true;
+ house.add(left);
 
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.22), coatMat);
-  head.position.set(0.68, 1.15, 0);
-  head.castShadow = true;
-  beast.add(head);
+ const right = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), wallMat);
+ right.position.set(w * 0.5 - t * 0.5, h * 0.5, 0);
+ right.castShadow = true;
+ house.add(right);
 
-  const legs = [];
-  for (const [lx, lz] of [[0.32, 0.15], [0.32, -0.15], [-0.32, 0.15], [-0.32, -0.15]]) {
-   const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.048, 0.7, 6), legMat);
-   leg.position.set(lx, 0.35, lz);
-   leg.castShadow = true;
-   beast.add(leg);
-   legs.push(leg);
+ const fz = d * 0.5 - t * 0.5;
+ const fL = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, t), wallMat);
+ fL.position.set(-(doorW * 0.5 + sideW * 0.5), h * 0.5, fz);
+ fL.castShadow = true;
+ house.add(fL);
+
+ const fR = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, t), wallMat);
+ fR.position.set(doorW * 0.5 + sideW * 0.5, h * 0.5, fz);
+ fR.castShadow = true;
+ house.add(fR);
+
+ const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, h - 2.25, t), woodMat);
+ lintel.position.set(0, 2.25 + (h - 2.25) * 0.5, fz);
+ house.add(lintel);
+
+ const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 2.2, 4), roofMat);
+ roof.position.set(0, h + 1.08, 0);
+ roof.rotation.y = Math.PI * 0.25;
+ roof.castShadow = true;
+ house.add(roof);
+
+ // Interior table & lamp
+ const table = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.82, 0.85), woodMat);
+ table.position.set(-1.3, 0.41, -1.0);
+ house.add(table);
+ const lamp = new THREE.PointLight(0xffbe6b, 2.0, 9);
+ lamp.position.set(0, 2.1, 0);
+ house.add(lamp);
+
+ scene.add(house);
+
+ for (let wx = -w * 0.5 + 0.5; wx <= w * 0.5 - 0.5; wx += 1.3) {
+  colliders.push({ x: x + wx, z: z - d * 0.5 + 0.2, r: 0.65 });
+  if (Math.abs(wx) > doorW * 0.5 + 0.35) {
+   colliders.push({ x: x + wx, z: z + d * 0.5 - 0.2, r: 0.65 });
   }
-
-  const sx = -45 + i * 11;
-  const sz = -10 + (i % 3) * 16;
-  beast.position.set(sx, getGroundHeight(sx, sz), sz);
-  scene.add(beast);
-  fauna.push({
-   kind: 'quadruped',
-   mesh: beast,
-   legs,
-   heading: Math.random() * Math.PI * 2,
-   speed: 1.3 + Math.random() * 0.5,
-   timer: 1 + Math.random() * 3,
-   moving: true
-  });
+ }
+ for (let wz = -d * 0.5 + 0.5; wz <= d * 0.5 - 0.5; wz += 1.3) {
+  colliders.push({ x: x - w * 0.5 + 0.2, z: z + wz, r: 0.65 });
+  colliders.push({ x: x + w * 0.5 - 0.2, z: z + wz, r: 0.65 });
  }
 
- for (let b = 0; b < 5; b++) {
-  const bird = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.5, 6), birdMat);
-  body.rotation.x = Math.PI * 0.5;
-  bird.add(body);
+ houses.push({ name, x, z, w, d });
+}
 
-  const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.22), birdMat);
-  wingL.position.x = -0.32;
-  bird.add(wingL);
+makeHouse('Bethlehem Stone Home', 26, 20, 0xe8dec8, 0x8b4c35);
+makeHouse('Pilgrim Rest House', 34, 24, 0xdfd3bc, 0x6b523b);
+makeHouse('Jerusalem Courtyard House', 28, -26, 0xebe1cc, 0x7b4734);
 
-  const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.22), birdMat);
-  wingR.position.x = 0.32;
-  bird.add(wingR);
+// Realistic multi-crown trees & solid stones
+const barkTex = makeTex('bark');
+const trunkGeo = new THREE.CylinderGeometry(0.22, 0.42, 1, 8);
+trunkGeo.translate(0, 0.5, 0);
+const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: 0x8d694c, roughness: 0.95 });
+const crownGeo = new THREE.IcosahedronGeometry(1.75, 2);
+const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
+const leafPalette = [0x2d5939, 0x3e7542, 0x568247, 0x274d33];
 
-  scene.add(bird);
-  fauna.push({
-   kind: 'bird',
-   mesh: bird,
-   wingL,
-   wingR,
-   radius: 20 + b * 5.5,
-   alt: 16 + b * 2.4,
-   speed: 0.28 + b * 0.04,
-   phase: b * 1.4
-  });
+const trees = [];
+for (let i = 0; i < 105; i++) {
+ const tx = (Math.random() - 0.5) * 205;
+ const tz = (Math.random() - 0.5) * 205;
+ if (Math.abs(tx - riverCenterX(tz)) < 8.5) continue;
+ if (BIBLE_LOCATIONS.some(l => Math.hypot(tx - l.x, tz - l.z) < 11)) continue;
+ const th = 3.2 + Math.random() * 1.8;
+ trees.push({ x: tx, y: getTerrainY(tx, tz), z: tz, h: th });
+ colliders.push({ x: tx, z: tz, r: 0.42 });
+}
+
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+const trunksMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
+trunksMesh.castShadow = true;
+trunksMesh.receiveShadow = true;
+const crownsPerTree = 5;
+const crownsMesh = new THREE.InstancedMesh(crownGeo, crownMat, trees.length * crownsPerTree);
+crownsMesh.castShadow = true;
+crownsMesh.receiveShadow = true;
+
+let cIdx = 0;
+trees.forEach((t, i) => {
+ dummy.position.set(t.x, t.y, t.z);
+ dummy.rotation.set(0, Math.random() * 6.28, 0);
+ dummy.scale.set(1, t.h, 1);
+ dummy.updateMatrix();
+ trunksMesh.setMatrixAt(i, dummy.matrix);
+
+ for (let k = 0; k < crownsPerTree; k++) {
+  const sc = (1.45 + Math.random() * 0.6) / 1.75;
+  dummy.position.set(
+   t.x + (Math.random() - 0.5) * 1.45,
+   t.y + t.h * 0.78 + k * 0.5,
+   t.z + (Math.random() - 0.5) * 1.45
+  );
+  dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  dummy.scale.set(sc * 1.2, sc * 0.9, sc * 1.2);
+  dummy.updateMatrix();
+  crownsMesh.setMatrixAt(cIdx, dummy.matrix);
+  tmpColor.setHex(leafPalette[Math.floor(Math.random() * leafPalette.length)]);
+  crownsMesh.setColorAt(cIdx, tmpColor);
+  cIdx++;
+ }
+});
+trunksMesh.instanceMatrix.needsUpdate = true;
+crownsMesh.instanceMatrix.needsUpdate = true;
+if (crownsMesh.instanceColor) crownsMesh.instanceColor.needsUpdate = true;
+scene.add(trunksMesh, crownsMesh);
+
+// Solid Stones (no walking through stones)
+const stoneCount = 52;
+const stoneGeo = new THREE.DodecahedronGeometry(1, 1);
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7b786e, roughness: 0.92 });
+const stonesMesh = new THREE.InstancedMesh(stoneGeo, stoneMat, stoneCount);
+stonesMesh.castShadow = true;
+stonesMesh.receiveShadow = true;
+for (let i = 0; i < stoneCount; i++) {
+ const sx = (Math.random() - 0.5) * 190;
+ const sz = (Math.random() - 0.5) * 190;
+ if (BIBLE_LOCATIONS.some(l => Math.hypot(sx - l.x, sz - l.z) < 9)) continue;
+ const sr = 0.55 + Math.random() * 1.05;
+ const sy = getTerrainY(sx, sz) + sr * 0.28;
+ dummy.position.set(sx, sy, sz);
+ dummy.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 2);
+ dummy.scale.set(sr * 1.15, sr * 0.78, sr);
+ dummy.updateMatrix();
+ stonesMesh.setMatrixAt(i, dummy.matrix);
+ colliders.push({ x: sx, z: sz, r: sr * 0.95 });
+}
+stonesMesh.instanceMatrix.needsUpdate = true;
+scene.add(stonesMesh);
+
+// Collectible Golden Biblico Orbs (+250)
+const orbGeo = new THREE.OctahedronGeometry(0.36, 1);
+const orbMat = new THREE.MeshStandardMaterial({
+ color: 0xffd75e, emissive: 0xd98a12, emissiveIntensity: 0.75, metalness: 0.7, roughness: 0.22
+});
+for (let i = 0; i < 24; i++) {
+ const ox = (Math.random() - 0.5) * 140;
+ const oz = (Math.random() - 0.5) * 140;
+ const oy = getTerrainY(ox, oz) + 1.05;
+ const m = new THREE.Mesh(orbGeo, orbMat);
+ m.position.set(ox, oy, oz);
+ scene.add(m);
+ orbs.push({ mesh: m, x: ox, z: oz, baseY: oy, phase: i * 0.8, cooldown: 0 });
+}
+
+// Animals (with collision avoidance so player never walks through animals)
+const animalMat = new THREE.MeshStandardMaterial({ color: 0x8d6340, roughness: 0.85 });
+const hoofMat = new THREE.MeshStandardMaterial({ color: 0x2a221d, roughness: 0.95 });
+for (let i = 0; i < 8; i++) {
+ const g = new THREE.Group();
+ const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.78, 4, 8), animalMat);
+ body.rotation.z = Math.PI / 2;
+ body.position.y = 0.74;
+ body.castShadow = true;
+ g.add(body);
+ const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.19, 0.2), animalMat);
+ head.position.set(0.64, 1.1, 0);
+ g.add(head);
+ const legs = [];
+ for (const [lx, lz] of [[0.3, 0.14], [0.3, -0.14], [-0.3, 0.14], [-0.3, -0.14]]) {
+  const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.68, 6), hoofMat);
+  lg.position.set(lx, 0.34, lz);
+  lg.castShadow = true;
+  g.add(lg);
+  legs.push(lg);
+ }
+ const ax = -35 + i * 10;
+ const az = -15 + (i % 3) * 16;
+ g.position.set(ax, getTerrainY(ax, az), az);
+ scene.add(g);
+ animals.push({
+  group: g, legs, r: 0.62,
+  heading: Math.random() * 6.28, speed: 1.2 + Math.random() * 0.5, timer: 1 + Math.random() * 2, moving: true
+ });
+}
+
+// Simulated fellow villagers / travelers so the world feels alive immediately
+const fellowConfigs = [
+ { handle: '@miriam_b', x: 24, z: 23, shirt: 0xb87656 },
+ { handle: '@caleb_j', x: 11, z: 22, shirt: 0x678cb0 },
+ { handle: '@esther_o', x: -21, z: 22, shirt: 0xc49854 },
+ { handle: '@jonah_m', x: 31, z: -21, shirt: 0x886799 }
+];
+for (const fc of fellowConfigs) {
+ const rig = makeHumanoid({ shirt: fc.shirt });
+ rig.group.position.set(fc.x, getTerrainY(fc.x, fc.z), fc.z);
+ scene.add(rig.group);
+ npcs.push({
+  ...rig, handle: fc.handle, homeX: fc.x, homeZ: fc.z, r: 0.5,
+  heading: Math.random() * 6.28, timer: 1.5 + Math.random() * 2, walking: true
+ });
+}
+
+// Local Player Rig
+const localRig = makeHumanoid({ shirt: 0x769e6d });
+const player = localRig.group;
+const playerLimbs = localRig.limbs;
+player.position.set(-24, getTerrainY(-24, 24), 24);
+scene.add(player);
+
+// Player & Entity State
+let handleName = localStorage.getItem('eden_handle') || 'explorer';
+let biblico = Number(localStorage.getItem('eden_biblico') || '0') || 0;
+let ownedItems = new Set(JSON.parse(localStorage.getItem('eden_items') || '[]'));
+let camMode = 'inside'; // 'above' | 'inside' | 'eyes'
+let camYaw = 0;
+let camPitch = 0.28;
+let currentUser = null;
+const peerId = 'peer_' + Math.random().toString(36).slice(2, 9);
+
+function setHandle(raw) {
+ const clean = String(raw || '').trim().replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 20);
+ handleName = clean.length >= 3 ? clean : 'explorer';
+ localStorage.setItem('eden_handle', handleName);
+ document.getElementById('hudHandle').textContent = '@' + handleName;
+ document.getElementById('handleInput').value = handleName;
+ broadcastPresence();
+}
+
+function setBiblico(next) {
+ biblico = Math.max(0, Math.floor(Number(next) || 0));
+ localStorage.setItem('eden_biblico', String(biblico));
+ document.getElementById('biblicoVal').textContent = biblico.toLocaleString();
+ document.getElementById('shopBiblicoVal').textContent = biblico.toLocaleString();
+ renderShop();
+}
+
+function applyShopPerks() {
+ if (ownedItems.has('golden_robe')) {
+  localRig.shirtMat.color.set('#e5b84b');
+  localRig.shirtMat.metalness = 0.55;
+  localRig.shirtMat.roughness = 0.32;
  }
 }
 
-function resolveCircles(pos, entityRadius) {
- for (const c of solidCircles) {
-  const dx = pos.x - c.x;
-  const dz = pos.z - c.z;
-  const minDist = entityRadius + c.radius;
+function resolveAllCollisions(pos, radius, skipAnimalIdx = -1) {
+ // Trees & Stones & Walls
+ for (const c of colliders) {
+  const dx = pos.x - c.x, dz = pos.z - c.z;
+  const minD = radius + c.r;
   const dSq = dx * dx + dz * dz;
-  if (dSq < minDist * minDist) {
+  if (dSq < minD * minD) {
    const d = Math.sqrt(dSq) || 0.0001;
-   const push = minDist - d;
+   const push = minD - d;
+   pos.x += (dx / d) * push;
+   pos.z += (dz / d) * push;
+  }
+ }
+ // Animals (never walk through animals)
+ animals.forEach((a, idx) => {
+  if (idx === skipAnimalIdx) return;
+  const dx = pos.x - a.group.position.x, dz = pos.z - a.group.position.z;
+  const minD = radius + a.r;
+  const dSq = dx * dx + dz * dz;
+  if (dSq < minD * minD) {
+   const d = Math.sqrt(dSq) || 0.0001;
+   const push = minD - d;
+   pos.x += (dx / d) * push;
+   pos.z += (dz / d) * push;
+  }
+ });
+ // Fellow people
+ for (const n of npcs) {
+  const dx = pos.x - n.group.position.x, dz = pos.z - n.group.position.z;
+  const minD = radius + n.r;
+  const dSq = dx * dx + dz * dz;
+  if (dSq < minD * minD) {
+   const d = Math.sqrt(dSq) || 0.0001;
+   const push = minD - d;
+   pos.x += (dx / d) * push;
+   pos.z += (dz / d) * push;
+  }
+ }
+ // Remote multiplayer avatars
+ for (const rp of remotePlayers.values()) {
+  const dx = pos.x - rp.group.position.x, dz = pos.z - rp.group.position.z;
+  const minD = radius + 0.5;
+  const dSq = dx * dx + dz * dz;
+  if (dSq < minD * minD) {
+   const d = Math.sqrt(dSq) || 0.0001;
+   const push = minD - d;
    pos.x += (dx / d) * push;
    pos.z += (dz / d) * push;
   }
  }
 }
 
-function updateHouseState() {
- let insideHouse = null;
- for (const h of houses) {
-  const hw = h.width * 0.5 - 0.55;
-  const hd = h.depth * 0.5 - 0.55;
-  if (Math.abs(playerRoot.position.x - h.centerX) <= hw && Math.abs(playerRoot.position.z - h.centerZ) <= hd) {
-   insideHouse = h;
-   break;
-  }
- }
+// Real-time multiplayer (BroadcastChannel for instant multi-tab + optional WebSocket relay)
+const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('eden_life_global_v1') : null;
+let ws = null;
+if (MULTIPLAYER_WS_URL) {
+ try {
+  ws = new WebSocket(MULTIPLAYER_WS_URL);
+  ws.onmessage = (ev) => {
+   try { handleNetMessage(JSON.parse(ev.data)); } catch (_) {}
+  };
+ } catch (_) {}
+}
 
- if (insideHouse !== activeHouse) {
-  activeHouse = insideHouse;
-  if (activeHouse) {
-   scene.background = new THREE.Color(0x2b2118);
-   scene.fog = new THREE.FogExp2(0x2b2118, 0.03);
-   hemiLight.intensity = 1.1;
-   sunLight.intensity = 0.9;
-   zoneBadge.textContent = `Inside: ${activeHouse.name}`;
-  } else {
-   scene.background = new THREE.Color(0x9ac8db);
-   scene.fog = new THREE.FogExp2(0x9ac8db, 0.005);
-   hemiLight.intensity = 2.0;
-   sunLight.intensity = 3.0;
-   const nearVillage = Math.hypot(playerRoot.position.x + 18, playerRoot.position.z - 12) < 18 ||
-    Math.hypot(playerRoot.position.x - 34, playerRoot.position.z + 26) < 15;
-   zoneBadge.textContent = nearVillage ? 'Village Clearing' : 'Wilderness';
-  }
+function sendNetMessage(msg) {
+ const raw = JSON.stringify(msg);
+ channel?.postMessage(msg);
+ if (ws && ws.readyState === WebSocket.OPEN) ws.send(raw);
+}
+
+function broadcastPresence() {
+ sendNetMessage({
+  type: 'pos',
+  id: peerId,
+  handle: '@' + handleName,
+  x: player.position.x,
+  y: player.position.y,
+  z: player.position.z,
+  yaw: player.rotation.y,
+  t: Date.now()
+ });
+}
+
+function upsertRemotePeer(msg) {
+ if (!msg.id || msg.id === peerId) return;
+ let entry = remotePlayers.get(msg.id);
+ if (!entry) {
+  const rig = makeHumanoid({ shirt: 0x6b9ac4 });
+  scene.add(rig.group);
+  entry = { group: rig.group, limbs: rig.limbs, lastSeen: Date.now() };
+  remotePlayers.set(msg.id, entry);
+ }
+ entry.group.position.set(msg.x, msg.y, msg.z);
+ entry.group.rotation.y = msg.yaw || 0;
+ entry.lastSeen = Date.now();
+ updateOnlineCount();
+}
+
+function appendChatLine(sender, text) {
+ const log = document.getElementById('chatLog');
+ const line = document.createElement('div');
+ line.className = 'chatLine';
+ const h = document.createElement('span');
+ h.className = 'chatHandle';
+ h.textContent = sender + ': ';
+ line.append(h, document.createTextNode(text));
+ log.appendChild(line);
+ log.scrollTop = log.scrollHeight;
+}
+
+function handleNetMessage(msg) {
+ if (!msg || typeof msg !== 'object') return;
+ if (msg.type === 'pos') upsertRemotePeer(msg);
+ if (msg.type === 'chat' && msg.text) {
+  appendChatLine(msg.handle || '@pilgrim', msg.text);
  }
 }
 
-function toggleDoorStep() {
- if (activeHouse) {
-  playerRoot.position.x = activeHouse.doorX;
-  playerRoot.position.z = activeHouse.doorZ + 1.25;
-  playerRoot.position.y = getGroundHeight(playerRoot.position.x, playerRoot.position.z);
-  updateHouseState();
+channel?.addEventListener('message', (ev) => handleNetMessage(ev.data));
+
+function updateOnlineCount() {
+ // Prune stale peers (> 12s)
+ const now = Date.now();
+ for (const [id, p] of remotePlayers.entries()) {
+  if (now - p.lastSeen > 12000) {
+   scene.remove(p.group);
+   remotePlayers.delete(id);
+  }
+ }
+ document.getElementById('onlineCount').textContent = String(1 + remotePlayers.size);
+}
+setInterval(() => {
+ broadcastPresence();
+ updateOnlineCount();
+}, 1800);
+
+// Chat UI
+document.getElementById('chatForm').addEventListener('submit', (e) => {
+ e.preventDefault();
+ const inp = document.getElementById('chatInput');
+ const text = inp.value.trim();
+ if (!text) return;
+ inp.value = '';
+ appendChatLine('@' + handleName, text);
+ sendNetMessage({ type: 'chat', id: peerId, handle: '@' + handleName, text });
+});
+
+let chatCollapsed = false;
+document.getElementById('chatHeader').addEventListener('click', () => {
+ chatCollapsed = !chatCollapsed;
+ document.getElementById('chatBody').style.display = chatCollapsed ? 'none' : 'flex';
+ document.getElementById('chatToggleLabel').textContent = chatCollapsed ? 'Show' : 'Hide';
+});
+
+// Camera Mode Buttons
+document.querySelectorAll('.camBtn').forEach((btn) => {
+ btn.addEventListener('click', () => {
+  camMode = btn.dataset.cam;
+  document.querySelectorAll('.camBtn').forEach((b) => b.classList.toggle('active', b === btn));
+ });
+});
+
+// Bible Map Modal
+const locList = document.getElementById('bibleLocationsList');
+for (const loc of BIBLE_LOCATIONS) {
+ const row = document.createElement('div');
+ row.className = 'locItem';
+ row.innerHTML = `<div><strong>${loc.name}</strong><span>${loc.note}</span></div>`;
+ const goBtn = document.createElement('button');
+ goBtn.className = 'primary';
+ goBtn.textContent = 'Travel';
+ goBtn.addEventListener('click', () => {
+  player.position.set(loc.x, getTerrainY(loc.x, loc.z), loc.z);
+  document.getElementById('regionChip').textContent = '📍 ' + loc.name;
+  document.getElementById('mapModal').style.display = 'none';
+  broadcastPresence();
+ });
+ row.appendChild(goBtn);
+ locList.appendChild(row);
+}
+
+// Shop Modal
+function renderShop() {
+ const wrap = document.getElementById('shopList');
+ wrap.innerHTML = '';
+ for (const item of SHOP_ITEMS) {
+  const owned = ownedItems.has(item.id) && item.id !== 'orb_bundle';
+  const row = document.createElement('div');
+  row.className = 'locItem';
+  row.innerHTML = `<div><strong>${item.title} (${item.cost.toLocaleString()})</strong><span>${item.desc}</span></div>`;
+  const btn = document.createElement('button');
+  btn.className = owned ? 'ghost' : 'primary';
+  btn.disabled = owned || biblico < item.cost;
+  btn.textContent = owned ? 'Owned' : (biblico >= item.cost ? 'Buy' : 'Need Biblico');
+  btn.addEventListener('click', () => {
+   if (biblico < item.cost) return;
+   setBiblico(biblico - item.cost);
+   if (item.id === 'orb_bundle') {
+    setBiblico(biblico + 1000);
+   } else {
+    ownedItems.add(item.id);
+    localStorage.setItem('eden_items', JSON.stringify([...ownedItems]));
+    applyShopPerks();
+   }
+   renderShop();
+  });
+  row.appendChild(btn);
+  wrap.appendChild(row);
+ }
+}
+
+// Modals open/close
+document.getElementById('openProfileBtn').addEventListener('click', () => {
+ document.getElementById('profileModal').style.display = 'flex';
+});
+document.getElementById('closeProfileBtn').addEventListener('click', () => {
+ document.getElementById('profileModal').style.display = 'none';
+});
+document.getElementById('openMapBtn').addEventListener('click', () => {
+ document.getElementById('mapModal').style.display = 'flex';
+});
+document.getElementById('closeMapBtn').addEventListener('click', () => {
+ document.getElementById('mapModal').style.display = 'none';
+});
+document.getElementById('openShopBtn').addEventListener('click', () => {
+ renderShop();
+ document.getElementById('shopModal').style.display = 'flex';
+});
+document.getElementById('closeShopBtn').addEventListener('click', () => {
+ document.getElementById('shopModal').style.display = 'none';
+});
+document.getElementById('saveHandleBtn').addEventListener('click', () => {
+ setHandle(document.getElementById('handleInput').value);
+ document.getElementById('msgBox').textContent = 'Public handle saved as @' + handleName;
+});
+
+// Appwrite Google & Email Auth
+let appwriteMod = null, accountService = null, clientService = null;
+async function initAppwrite() {
+ if (accountService) return;
+ appwriteMod = await import('https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm');
+ clientService = new appwriteMod.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT);
+ accountService = new appwriteMod.Account(clientService);
+}
+
+function applyUserSession(user) {
+ currentUser = user || null;
+ const msgEl = document.getElementById('msgBox');
+ const signOutBtn = document.getElementById('signOutBtn');
+ const statusEl = document.getElementById('authStatusText');
+ if (!user) {
+  signOutBtn.style.display = 'none';
+  statusEl.textContent = 'Playing locally / as guest. Sign in with Google or email to sync.';
   return;
  }
- for (const h of houses) {
-  const d = Math.hypot(playerRoot.position.x - h.doorX, playerRoot.position.z - h.doorZ);
-  if (d < 3.4) {
-   playerRoot.position.x = h.centerX;
-   playerRoot.position.z = h.centerZ + h.depth * 0.25;
-   playerRoot.position.y = getGroundHeight(playerRoot.position.x, playerRoot.position.z);
-   updateHouseState();
-   return;
-  }
- }
+ signOutBtn.style.display = 'block';
+ statusEl.textContent = user.email
+  ? `Signed in with permanent account (@${handleName} public).`
+  : `Guest session active (@${handleName} public).`;
+ if (user.prefs?.handle) setHandle(user.prefs.handle);
+ if (typeof user.prefs?.biblico === 'number') setBiblico(Math.max(biblico, user.prefs.biblico));
+ msgEl.textContent = '';
 }
 
-function bindControls() {
- const map = { btnN: 'N', btnS: 'S', btnW: 'W', btnE: 'E' };
- for (const [id, dir] of Object.entries(map)) {
-  const btn = document.getElementById(id);
-  btn.addEventListener('pointerdown', (e) => {
-   e.preventDefault();
-   activePointers.set(e.pointerId, dir);
-   pressed.add(dir);
-   btn.classList.add('held');
-   try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-  });
-  const release = (e) => {
-   if (activePointers.get(e.pointerId) === dir) {
-    activePointers.delete(e.pointerId);
-    if (![...activePointers.values()].includes(dir)) {
-     pressed.delete(dir);
-     btn.classList.remove('held');
-    }
-   }
-  };
-  btn.addEventListener('pointerup', release);
-  btn.addEventListener('pointercancel', release);
-  btn.addEventListener('lostpointercapture', release);
+document.getElementById('googleSignInBtn').addEventListener('click', async () => {
+ try {
+  await initAppwrite();
+  await accountService.createOAuth2Session('google', location.href, location.href);
+ } catch (err) {
+  document.getElementById('msgBox').textContent = err?.message || 'Google sign-in unavailable.';
  }
+});
 
- document.getElementById('btnStop').addEventListener('click', () => {
-  pressed.clear();
-  activePointers.clear();
-  document.querySelectorAll('.keyBtn').forEach((b) => b.classList.remove('held'));
- });
+document.getElementById('emailSignInBtn').addEventListener('click', async () => {
+ try {
+  await initAppwrite();
+  await accountService.createEmailPasswordSession(
+   document.getElementById('emailInput').value.trim(),
+   document.getElementById('passInput').value
+  );
+  const u = await accountService.get();
+  applyUserSession(u);
+ } catch (err) {
+  document.getElementById('msgBox').textContent = err?.message || 'Sign-in failed.';
+ }
+});
 
- document.getElementById('doorToggleBtn').addEventListener('click', toggleDoorStep);
- document.getElementById('camResetBtn').addEventListener('click', () => {
-  camYaw = 0;
-  camPitch = 0.34;
- });
+document.getElementById('emailSignUpBtn').addEventListener('click', async () => {
+ try {
+  await initAppwrite();
+  const email = document.getElementById('emailInput').value.trim();
+  const pass = document.getElementById('passInput').value;
+  await accountService.create(appwriteMod.ID.unique(), email, pass, handleName);
+  await accountService.createEmailPasswordSession(email, pass);
+  const u = await accountService.get();
+  applyUserSession(u);
+  const fn = new appwriteMod.Functions(clientService);
+  const exec = await fn.createExecution(REWARD_FUNCTION_ID, JSON.stringify({ action: 'claimWelcomeBonus' }), false, '/', 'POST');
+  const data = exec?.responseBody ? JSON.parse(exec.responseBody) : null;
+  if (typeof data?.biblico === 'number') setBiblico(Math.max(biblico, data.biblico));
+  document.getElementById('msgBox').textContent = data?.message || 'Account ready!';
+ } catch (err) {
+  document.getElementById('msgBox').textContent = err?.message || 'Sign-up failed.';
+ }
+});
 
- const keyLookup = {
-  ArrowUp: 'N', w: 'N', W: 'N',
-  ArrowDown: 'S', s: 'S', S: 'S',
-  ArrowLeft: 'W', a: 'W', A: 'W',
-  ArrowRight: 'E', d: 'E', D: 'E'
- };
- window.addEventListener('keydown', (e) => {
-  if (e.key === 'e' || e.key === 'E') {
-   toggleDoorStep();
-   return;
+document.getElementById('signOutBtn').addEventListener('click', async () => {
+ try {
+  await initAppwrite();
+  await accountService.deleteSession('current');
+  applyUserSession(null);
+ } catch (_) {}
+});
+
+(async () => {
+ setHandle(handleName);
+ setBiblico(biblico);
+ applyShopPerks();
+ appendChatLine('@gabriel', 'Welcome to Eden Life! Use Bible Map to travel or drag to look around.');
+ try {
+  await initAppwrite();
+  const u = await accountService.get();
+  applyUserSession(u);
+  if (u?.email) {
+   const fn = new appwriteMod.Functions(clientService);
+   const exec = await fn.createExecution(REWARD_FUNCTION_ID, JSON.stringify({ action: 'claimWelcomeBonus' }), false, '/', 'POST');
+   const data = exec?.responseBody ? JSON.parse(exec.responseBody) : null;
+   if (typeof data?.biblico === 'number') setBiblico(Math.max(biblico, data.biblico));
   }
-  const d = keyLookup[e.key];
-  if (d) {
-   e.preventDefault();
-   pressed.add(d);
-  }
- });
- window.addEventListener('keyup', (e) => {
-  const d = keyLookup[e.key];
-  if (d) pressed.delete(d);
- });
+ } catch (_) {}
+})();
 
- const dom = renderer.domElement;
- dom.addEventListener('pointerdown', (e) => {
-  if (e.target.closest?.('.keyBtn, .actionBtn')) return;
-  isDragging = true;
-  ptrX = e.clientX;
-  ptrY = e.clientY;
- });
- dom.addEventListener('pointermove', (e) => {
-  if (!isDragging) return;
-  camYaw -= (e.clientX - ptrX) * 0.0055;
-  camPitch = clamp(camPitch + (e.clientY - ptrY) * 0.0035, 0.05, 0.85);
-  ptrX = e.clientX;
-  ptrY = e.clientY;
- });
- const endDrag = () => { isDragging = false; };
- dom.addEventListener('pointerup', endDrag);
- dom.addEventListener('pointercancel', endDrag);
- window.addEventListener('pointerup', endDrag);
+// Movement & Camera Drag Controls
+const keys = new Set();
+const keyMap = { ArrowUp: 'N', w: 'N', W: 'N', ArrowDown: 'S', s: 'S', S: 'S', ArrowLeft: 'W', a: 'W', A: 'W', ArrowRight: 'E', d: 'E', D: 'E' };
+window.addEventListener('keydown', (e) => {
+ if (document.activeElement?.tagName === 'INPUT') return;
+ const d = keyMap[e.key];
+ if (d) { e.preventDefault(); keys.add(d); }
+});
+window.addEventListener('keyup', (e) => {
+ const d = keyMap[e.key];
+ if (d) keys.delete(d);
+});
 
- window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
- });
+for (const [id, dir] of [['kN', 'N'], ['kS', 'S'], ['kW', 'W'], ['kE', 'E']]) {
+ const btn = document.getElementById(id);
+ btn.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add(dir); btn.classList.add('on'); });
+ const up = () => { keys.delete(dir); btn.classList.remove('on'); };
+ btn.addEventListener('pointerup', up);
+ btn.addEventListener('pointercancel', up);
+ btn.addEventListener('pointerleave', up);
 }
+document.getElementById('kStop').addEventListener('click', () => {
+ keys.clear();
+ document.querySelectorAll('.dirBtn').forEach(b => b.classList.remove('on'));
+});
 
-function stepWorld(dt, elapsed) {
- if (waterTex) {
-  waterTex.offset.y -= dt * 0.22;
- }
+let dragging = false, lx = 0, ly = 0;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+ dragging = true; lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+ if (!dragging) return;
+ camYaw -= (e.clientX - lx) * 0.0055;
+ camPitch = clamp(camPitch + (e.clientY - ly) * 0.0035, -0.15, 0.95);
+ lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('resize', () => {
+ camera.aspect = innerWidth / innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth, innerHeight);
+});
 
- // Player movement
- const fwd = (pressed.has('N') ? 1 : 0) - (pressed.has('S') ? 1 : 0);
- const right = (pressed.has('E') ? 1 : 0) - (pressed.has('W') ? 1 : 0);
- const isMoving = fwd !== 0 || right !== 0;
+// Main Frame Loop
+const clock = new THREE.Clock();
+let netSendAccum = 0;
 
- if (isMoving) {
-  const moveDir = new THREE.Vector3(
+function tick() {
+ requestAnimationFrame(tick);
+ const dt = Math.min(clock.getDelta(), 0.05);
+ const elapsed = clock.elapsedTime;
+ waterTex.offset.y -= dt * 0.22;
+
+ const fwd = (keys.has('N') ? 1 : 0) - (keys.has('S') ? 1 : 0);
+ const right = (keys.has('E') ? 1 : 0) - (keys.has('W') ? 1 : 0);
+ const moving = fwd !== 0 || right !== 0;
+
+ if (moving) {
+  const dir = new THREE.Vector3(
    -Math.sin(camYaw) * fwd + Math.cos(camYaw) * right,
    0,
    -Math.cos(camYaw) * fwd - Math.sin(camYaw) * right
   ).normalize();
-
-  playerRoot.position.addScaledVector(moveDir, WALK_SPEED * dt);
-  playerRoot.rotation.y = Math.atan2(moveDir.x, moveDir.z);
-  playerRoot.position.x = clamp(playerRoot.position.x, -WORLD_LIMIT, WORLD_LIMIT);
-  playerRoot.position.z = clamp(playerRoot.position.z, -WORLD_LIMIT, WORLD_LIMIT);
-
-  // Enforce solid tree, stone, and wall colliders
-  resolveCircles(playerRoot.position, PLAYER_RADIUS);
-
-  for (const limb of playerLimbs) {
-   limb.pivot.rotation.x = Math.sin(elapsed * 9.5 + limb.phase) * 0.65;
-  }
+  const spd = ownedItems.has('swift_stride') ? 7.2 : 5.0;
+  player.position.addScaledVector(dir, spd * dt);
+  player.rotation.y = Math.atan2(dir.x, dir.z);
+  player.position.x = clamp(player.position.x, -110, 110);
+  player.position.z = clamp(player.position.z, -110, 110);
+  resolveAllCollisions(player.position, 0.48);
+  for (const l of playerLimbs) l.pivot.rotation.x = Math.sin(elapsed * 9.5 + l.phase) * 0.65;
  } else {
-  for (const limb of playerLimbs) {
-   limb.pivot.rotation.x *= 0.78;
-  }
+  for (const l of playerLimbs) l.pivot.rotation.x *= 0.78;
  }
 
- playerRoot.position.y = getGroundHeight(playerRoot.position.x, playerRoot.position.z);
- updateHouseState();
- coordBadge.textContent = `X: ${Math.round(playerRoot.position.x)} · Z: ${Math.round(playerRoot.position.z)}`;
+ player.position.y = getTerrainY(player.position.x, player.position.z);
 
- // Fellow villagers strolling near homes
- for (const npc of npcs) {
-  npc.timer -= dt;
-  if (npc.timer <= 0) {
-   npc.walking = !npc.walking;
-   npc.timer = npc.walking ? (2 + Math.random() * 2.5) : (1.2 + Math.random() * 2);
-   npc.heading = Math.atan2(npc.homeZ - npc.root.position.z, npc.homeX - npc.root.position.x) + (Math.random() - 0.5) * 2.2;
-  }
-  if (npc.walking) {
-   npc.root.position.x += Math.cos(npc.heading) * 1.35 * dt;
-   npc.root.position.z += Math.sin(npc.heading) * 1.35 * dt;
-   resolveCircles(npc.root.position, 0.45);
-   npc.root.rotation.y = Math.atan2(Math.cos(npc.heading), Math.sin(npc.heading));
-   for (const l of npc.limbs) l.pivot.rotation.x = Math.sin(elapsed * 6 + l.phase) * 0.45;
-  } else {
-   for (const l of npc.limbs) l.pivot.rotation.x *= 0.8;
-  }
-  npc.root.position.y = getGroundHeight(npc.root.position.x, npc.root.position.z);
- }
-
- // Animals
- for (const f of fauna) {
-  if (f.kind === 'quadruped') {
-   f.timer -= dt;
-   if (f.timer <= 0) {
-    f.moving = !f.moving;
-    f.timer = f.moving ? (2 + Math.random() * 3) : (1 + Math.random() * 2);
-    f.heading += (Math.random() - 0.5) * 1.8;
-   }
-   if (f.moving) {
-    f.mesh.position.x = clamp(f.mesh.position.x + Math.cos(f.heading) * f.speed * dt, -95, 95);
-    f.mesh.position.z = clamp(f.mesh.position.z - Math.sin(f.heading) * f.speed * dt, -95, 95);
-    resolveCircles(f.mesh.position, 0.55);
-    f.mesh.rotation.y = f.heading;
-    f.legs.forEach((lg, idx) => {
-     lg.rotation.z = Math.sin(elapsed * 7.5 + idx * 1.5) * 0.42;
-    });
-   } else {
-    f.legs.forEach((lg) => { lg.rotation.z *= 0.82; });
-   }
-   f.mesh.position.y = getGroundHeight(f.mesh.position.x, f.mesh.position.z);
-  } else {
-   const ang = elapsed * f.speed + f.phase;
-   const nx = Math.cos(ang) * f.radius;
-   const nz = Math.sin(ang) * f.radius;
-   const lx = Math.cos(ang + 0.05) * f.radius;
-   const lz = Math.sin(ang + 0.05) * f.radius;
-   f.mesh.position.set(nx, f.alt + Math.sin(elapsed * 1.5 + f.phase) * 1.1, nz);
-   f.mesh.rotation.y = Math.atan2(lx - nx, lz - nz);
-   const flap = Math.sin(elapsed * 8 + f.phase) * 0.45;
-   f.wingL.rotation.z = flap;
-   f.wingR.rotation.z = -flap;
+ // Check if inside an enterable house for warm interior lighting & region label
+ let insideHouse = null;
+ for (const h of houses) {
+  if (Math.abs(player.position.x - h.x) < h.w * 0.46 && Math.abs(player.position.z - h.z) < h.d * 0.46) {
+   insideHouse = h;
+   break;
   }
  }
-
- // Camera frames interior closely when inside a house, or third-person outdoors
- const lookTarget = new THREE.Vector3(playerRoot.position.x, playerRoot.position.y + 1.45, playerRoot.position.z);
- if (activeHouse) {
-  const offset = new THREE.Vector3(Math.sin(camYaw) * 4.2, 2.35, Math.cos(camYaw) * 4.2);
-  camera.position.copy(lookTarget).add(offset);
+ if (insideHouse) {
+  scene.background.setHex(0x2b2016);
+  scene.fog.color.setHex(0x2b2016);
+  scene.fog.density = 0.025;
+  document.getElementById('regionChip').textContent = '🏠 Inside: ' + insideHouse.name;
  } else {
-  const offset = new THREE.Vector3(Math.sin(camYaw) * 8.2, 3.2 + camPitch * 3.0, Math.cos(camYaw) * 8.2);
-  camera.position.copy(lookTarget).add(offset);
-  const floorAtCam = getGroundHeight(camera.position.x, camera.position.z) + 0.9;
-  if (camera.position.y < floorAtCam) camera.position.y = floorAtCam;
+  scene.background.setHex(0x98c7dc);
+  scene.fog.color.setHex(0x98c7dc);
+  scene.fog.density = 0.0048;
+  let nearest = BIBLE_LOCATIONS[0], bestD = Infinity;
+  for (const loc of BIBLE_LOCATIONS) {
+   const d = Math.hypot(player.position.x - loc.x, player.position.z - loc.z);
+   if (d < bestD) { bestD = d; nearest = loc; }
+  }
+  document.getElementById('regionChip').textContent = '📍 ' + nearest.name;
  }
- camera.lookAt(lookTarget);
+
+ // Collect golden Biblico orbs
+ for (const o of orbs) {
+  if (o.cooldown > 0) {
+   o.cooldown -= dt;
+   if (o.cooldown <= 0) {
+    o.x = (Math.random() - 0.5) * 140;
+    o.z = (Math.random() - 0.5) * 140;
+    o.baseY = getTerrainY(o.x, o.z) + 1.05;
+    o.mesh.position.set(o.x, o.baseY, o.z);
+    o.mesh.visible = true;
+   }
+   continue;
+  }
+  o.mesh.rotation.y = elapsed * 2.3 + o.phase;
+  o.mesh.position.y = o.baseY + Math.sin(elapsed * 2.7 + o.phase) * 0.16;
+  if (Math.hypot(player.position.x - o.x, player.position.z - o.z) < 1.3) {
+   o.mesh.visible = false;
+   o.cooldown = 12;
+   setBiblico(biblico + 250);
+  }
+ }
+
+ // Update animals (avoid walking into obstacles or players)
+ animals.forEach((a, idx) => {
+  a.timer -= dt;
+  if (a.timer <= 0) {
+   a.moving = !a.moving;
+   a.timer = a.moving ? (2 + Math.random() * 2.5) : (1 + Math.random() * 2);
+   a.heading += (Math.random() - 0.5) * 1.8;
+  }
+  if (a.moving) {
+   a.group.position.x = clamp(a.group.position.x + Math.cos(a.heading) * a.speed * dt, -95, 95);
+   a.group.position.z = clamp(a.group.position.z - Math.sin(a.heading) * a.speed * dt, -95, 95);
+   resolveAllCollisions(a.group.position, a.r, idx);
+   a.group.rotation.y = a.heading;
+   a.legs.forEach((lg, li) => { lg.rotation.z = Math.sin(elapsed * 7 + li * 1.5) * 0.4; });
+  }
+  a.group.position.y = getTerrainY(a.group.position.x, a.group.position.z);
+ });
+
+ // Update fellow villagers
+ for (const n of npcs) {
+  n.timer -= dt;
+  if (n.timer <= 0) {
+   n.walking = !n.walking;
+   n.timer = n.walking ? (2 + Math.random() * 2) : (1.2 + Math.random() * 2);
+   n.heading = Math.atan2(n.homeZ - n.group.position.z, n.homeX - n.group.position.x) + (Math.random() - 0.5) * 2;
+  }
+  if (n.walking) {
+   n.group.position.x += Math.cos(n.heading) * 1.2 * dt;
+   n.group.position.z += Math.sin(n.heading) * 1.2 * dt;
+   resolveAllCollisions(n.group.position, n.r);
+   n.group.rotation.y = Math.atan2(Math.cos(n.heading), Math.sin(n.heading));
+   for (const l of n.limbs) l.pivot.rotation.x = Math.sin(elapsed * 6 + l.phase) * 0.42;
+  }
+  n.group.position.y = getTerrainY(n.group.position.x, n.group.position.z);
+ }
+
+ // Broadcast movement periodically
+ netSendAccum += dt;
+ if (moving || netSendAccum > 1.2) {
+  netSendAccum = 0;
+  broadcastPresence();
+ }
+
+ // Camera Modes: 'above' | 'inside' | 'eyes'
+ const target = new THREE.Vector3(player.position.x, player.position.y + 1.45, player.position.z);
+ if (camMode === 'above') {
+  camera.position.set(
+   player.position.x + Math.sin(camYaw) * 12,
+   player.position.y + 12.5,
+   player.position.z + Math.cos(camYaw) * 12
+  );
+  camera.lookAt(target);
+ } else if (camMode === 'eyes') {
+  const eyePos = new THREE.Vector3(player.position.x, player.position.y + 1.82, player.position.z);
+  const lookAhead = new THREE.Vector3(
+   eyePos.x - Math.sin(camYaw) * 6,
+   eyePos.y - camPitch * 3,
+   eyePos.z - Math.cos(camYaw) * 6
+  );
+  camera.position.copy(eyePos);
+  camera.lookAt(lookAhead);
+ } else {
+  const off = new THREE.Vector3(Math.sin(camYaw) * 7.5, 2.9 + camPitch * 2.8, Math.cos(camYaw) * 7.5);
+  camera.position.copy(target).add(off);
+  const minY = getTerrainY(camera.position.x, camera.position.z) + 0.85;
+  if (camera.position.y < minY) camera.position.y = minY;
+  camera.lookAt(target);
+ }
+
  renderer.render(scene, camera);
 }
-
-function loop() {
- requestAnimationFrame(loop);
- const dt = Math.min(clock.getDelta(), 0.05);
- stepWorld(dt, clock.elapsedTime);
-}
-
-bootStatus.textContent = 'Starting 3D engine…';
-initScene();
-bindControls();
-clock = new THREE.Clock();
-bootScreen.style.display = 'none';
-loop();
+tick();
 </script>
 </body>
 </html>
