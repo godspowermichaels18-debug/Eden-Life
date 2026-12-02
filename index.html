@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0e1914">
-<title>Eden Life — Complete 3D Multiplayer World</title>
+<title>Eden Life — 3D World, Farms, Hearths & Pens</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;color:#f5f7f3;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -46,7 +46,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1712;col
 #dE{grid-column:3;grid-row:2}
 #dS{grid-column:2;grid-row:3}
 
-/* Context & Quick Actions */
+/* Quick Action Buttons & Status Bar */
 #actionDock{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:14;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .actBtn{padding:9px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.26);background:rgba(19,34,27,.92);color:#f5f7f3;font-size:12px;font-weight:700;cursor:pointer}
 .actBtn.highlight{background:#73aa5c;color:#0d1610;border-color:#a5e08b}
@@ -240,9 +240,9 @@ function riverX(z) { return Math.sin(z * 0.03) * 11; }
 function eastRiverZ(x) { return 4 + Math.cos(x * 0.035) * 7; }
 
 const BRIDGES = [
- { x: riverX(-18), z: -18, len: 16, w: 4.4, rot: 0 },
- { x: riverX(18), z: 18, len: 16, w: 4.4, rot: 0 },
- { x: 42, z: eastRiverZ(42), len: 4.4, w: 14, rot: 0 }
+ { x: riverX(-18), z: -18, len: 16, w: 4.4 },
+ { x: riverX(18), z: 18, len: 16, w: 4.4 },
+ { x: 42, z: eastRiverZ(42), len: 4.4, w: 14 }
 ];
 
 function isOnBridge(x, z) {
@@ -288,14 +288,14 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 
-const colliders = [];    // { x, z, r }
-const buildings = [];    // { name, x, z, w, d, liftY, liftMesh, targetFloor }
-const farmPlots = [];    // { id, x, z, stage, timer, cropsMesh }
-const hearths = [];      // { id, x, z, flameMesh }
-const animalPens = [];   // { id, x, z, fedTimer }
-const animals = [];      // { group, legs, r, heading, speed, timer, moving, penBounds }
-const villagers = [];    // { group, limbs, name, role, homeX, homeZ, r, heading, timer, walking }
-const rides = [];        // { label, kind, group }
+const colliders = [];
+const buildings = [];
+const farmPlots = [];
+const hearths = [];
+const animalPens = [];
+const animals = [];
+const villagers = [];
+const rides = [];
 const orbs = [];
 const remotePeers = new Map();
 
@@ -364,7 +364,7 @@ const terrainMesh = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ map: m
 terrainMesh.receiveShadow = true;
 scene.add(terrainMesh);
 
-// Rivers & Olden-Day Gravel/Marble Roads
+// Rivers & Olden-Day Gravel Roads
 const waterTex = makeTex('water');
 const waterMat = new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.9 });
 
@@ -400,12 +400,10 @@ const eastRiver = [];
 for (let x = 16; x <= 130; x += 14) eastRiver.push([x, eastRiverZ(x)]);
 buildRibbon(eastRiver, 3.6, waterMat, 0.22);
 
-// Ancient gravel/sandy/marble roads connecting kingdoms
 const gravelMat = new THREE.MeshStandardMaterial({ color: 0xb9a47e, roughness: 0.96 });
 buildRibbon([[-58, 32], [-28, 26], [riverX(18), 18], [26, 24], [56, 12]], 1.6, gravelMat, 0.06);
 buildRibbon([[-50, -42], [-6, -52], [riverX(-18), -18], [30, -26], [54, -38]], 1.6, gravelMat, 0.06);
 
-// Bridges directly across rivers
 const plankMat = new THREE.MeshStandardMaterial({ map: makeTex('plank'), roughness: 0.85 });
 for (const b of BRIDGES) {
  const grp = new THREE.Group();
@@ -452,8 +450,7 @@ function makeHumanoid({ skin = 0xc48c67, shirt = 0x739d6b, pants = 0x3b4854, hai
 // Multi-Story Enterable Buildings with Kitchens, Toilets, Sofas & Working Lifts
 function createBuilding({ name, x, z, w = 8.4, d = 7.2, wallHex = 0xeadfc8, roofHex = 0x8b4c35, dome = false, spire = false }) {
  const grp = new THREE.Group();
- const baseY = terrainY(x, z);
- grp.position.set(x, baseY, z);
+ grp.position.set(x, terrainY(x, z), z);
 
  const wallMat = new THREE.MeshStandardMaterial({ color: wallHex, roughness: 0.88 });
  const roofMat = new THREE.MeshStandardMaterial({ color: roofHex, roughness: 0.82 });
@@ -462,11 +459,9 @@ function createBuilding({ name, x, z, w = 8.4, d = 7.2, wallHex = 0xeadfc8, roof
  const floor1 = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.14, d - 0.16), plankMat);
  floor1.position.y = 0.07; floor1.receiveShadow = true; grp.add(floor1);
 
- // Upper mezzanine floor (half depth so lift & stairs connect cleanly)
  const floor2 = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.16, d * 0.52), plankMat);
  floor2.position.set(0, 2.8, -d * 0.22); floor2.receiveShadow = true; grp.add(floor2);
 
- // Working timber-and-bronze lift platform on right interior corner
  const liftPlatform = new THREE.Mesh(
   new THREE.BoxGeometry(1.7, 0.18, 1.7),
   new THREE.MeshStandardMaterial({ color: 0xb58642, metalness: 0.35, roughness: 0.5 })
@@ -506,7 +501,6 @@ function createBuilding({ name, x, z, w = 8.4, d = 7.2, wallHex = 0xeadfc8, roof
   tw.position.set(-w * 0.34, h + 1.5, -d * 0.25); grp.add(tw);
  }
 
- // Interior Equipment: Kitchen Stove, Dining Table, Sofa/Bed, Toilet/Washbasin
  const kitchenCounter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.85, 0.75), new THREE.MeshStandardMaterial({ color: 0x52565a, roughness: 0.7 }));
  kitchenCounter.position.set(-w * 0.28, 0.425, -d * 0.3); grp.add(kitchenCounter);
 
@@ -539,7 +533,7 @@ createBuilding({ name: 'Shepherd Church', x: 21, z: 16, w: 8.2, d: 8.0, wallHex:
 createBuilding({ name: 'Jerusalem Grand Temple', x: 30, z: -26, w: 9.8, d: 8.8, wallHex: 0xf0e4ca, roofHex: 0xc99c3b, dome: true });
 createBuilding({ name: 'Babylon Hanging Villa', x: -56, z: -2, w: 8.8, d: 7.6, wallHex: 0xe8d9be, roofHex: 0x4f7d58 });
 
-// 1. INTERACTIVE FARM PLOTS (Plant -> Grow -> Harvest for +1,500 Biblico)
+// 1. INTERACTIVE FARM PLOTS
 const soilMat = new THREE.MeshStandardMaterial({ map: makeTex('soil'), roughness: 0.95 });
 const cropMat = new THREE.MeshStandardMaterial({ color: 0x7db343, roughness: 0.8 });
 const ripeMat = new THREE.MeshStandardMaterial({ color: 0xe8b948, roughness: 0.7 });
@@ -566,15 +560,12 @@ farmCoords.forEach(([fx, fz], idx) => {
  stalks.scale.y = 0.25;
  grp.add(stalks);
  scene.add(grp);
- farmPlots.push({ id: idx + 1, x: fx, z: fz, stage: 'planted', timer: 0, stalks });
+ farmPlots.push({ id: idx + 1, x: fx, z: fz, stage: 'planted', stalks });
 });
 
-// 2. INTERACTIVE COOKING HEARTHS (Cook & Eat for +2,200 Biblico & +Hunger)
+// 2. INTERACTIVE COOKING HEARTHS
 const hearthCoords = [
- [-21, 20], // Inside Eden Homestead kitchen
- [24, 24],  // Inside Bethlehem Inn kitchen
- [-29, 25], // Outdoor Garden Hearth
- [29, -21]  // Jerusalem Plaza Hearth
+ [-21, 20], [24, 24], [-29, 25], [29, -21]
 ];
 hearthCoords.forEach(([hx, hz], idx) => {
  const grp = new THREE.Group();
@@ -594,7 +585,7 @@ hearthCoords.forEach(([hx, hz], idx) => {
  hearths.push({ id: idx + 1, x: hx, z: hz, fire });
 });
 
-// 3. INTERACTIVE ANIMAL PENS (Feed & Rear Animals for +1,800 Biblico)
+// 3. INTERACTIVE ANIMAL PENS & ANIMALS
 const penConfigs = [
  { id: 'Eden Sheepfold', x: -26, z: 36, w: 8.5, d: 7.5, coat: 0xf0ede4 },
  { id: 'Bethlehem Goat Pen', x: 34, z: 33, w: 8.0, d: 7.0, coat: 0x9c724e }
@@ -602,7 +593,6 @@ const penConfigs = [
 for (const pc of penConfigs) {
  const penGrp = new THREE.Group();
  penGrp.position.set(pc.x, terrainY(pc.x, pc.z), pc.z);
- // Wooden fence rails with open entrance on -Z side
  for (const side of [-1, 1]) {
   const railX = new THREE.Mesh(new THREE.BoxGeometry(pc.w, 0.14, 0.14), plankMat);
   railX.position.set(0, 0.85, side * pc.d * 0.5);
@@ -611,14 +601,12 @@ for (const pc of penConfigs) {
   railZ.position.set(side * pc.w * 0.5, 0.85, 0);
   penGrp.add(railZ);
  }
- // Feed trough
  const trough = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.45, 0.65), plankMat);
  trough.position.set(0, 0.225, 0);
  penGrp.add(trough);
  scene.add(penGrp);
- animalPens.push({ id: pc.id, x: pc.x, z: pc.z, fedTimer: 0 });
+ animalPens.push({ id: pc.id, x: pc.x, z: pc.z });
 
- // Spawn livestock inside pen
  const coatM = new THREE.MeshStandardMaterial({ color: pc.coat, roughness: 0.88 });
  const legM = new THREE.MeshStandardMaterial({ color: 0x2a221d, roughness: 0.95 });
  for (let k = 0; k < 4; k++) {
@@ -642,7 +630,6 @@ for (const pc of penConfigs) {
  }
 }
 
-// Free-roaming wildlife & pets (with solid collision)
 const wildCoat = new THREE.MeshStandardMaterial({ color: 0x8d6340, roughness: 0.85 });
 const hoofMat = new THREE.MeshStandardMaterial({ color: 0x2b221d, roughness: 0.95 });
 for (let i = 0; i < 8; i++) {
@@ -659,7 +646,7 @@ for (let i = 0; i < 8; i++) {
  animals.push({ group: g, legs, r: 0.62, heading: Math.random() * 6.28, speed: 1.25, timer: 1 + Math.random() * 2, moving: true, penBounds: null });
 }
 
-// Realistic Multi-Crown Trees & Solid Stones
+// Multi-Crown Trees & Solid Stones
 const barkTex = makeTex('bark');
 const trunkGeo = new THREE.CylinderGeometry(0.22, 0.42, 1, 8); trunkGeo.translate(0, 0.5, 0);
 const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: 0x8c684b, roughness: 0.95 });
@@ -670,7 +657,7 @@ const leafCols = [0x2d5939, 0x3e7542, 0x568247, 0x274d33];
 const treeItems = [];
 for (let i = 0; i < 105; i++) {
  const x = (Math.random() - 0.5) * 230, z = (Math.random() - 0.5) * 230;
- if (Math.hypot(x + 50, z + 42) < 26) continue; // Keep Sinai Desert open
+ if (Math.hypot(x + 50, z + 42) < 26) continue;
  if (Math.abs(x - riverX(z)) < 7.5) continue;
  if (KINGDOMS.some(k => Math.hypot(x - k.x, z - k.z) < 12)) continue;
  const h = 3.2 + Math.random() * 1.8;
@@ -698,7 +685,6 @@ trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = tr
 if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
 scene.add(trunks, crowns);
 
-// Solid Stones
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x7b786e, roughness: 0.92 });
 const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), rockMat, 54); stones.castShadow = true; stones.receiveShadow = true;
 for (let i = 0; i < 54; i++) {
@@ -712,7 +698,7 @@ for (let i = 0; i < 54; i++) {
 stones.instanceMatrix.needsUpdate = true;
 scene.add(stones);
 
-// Named Villagers (Adam, Eve, Seth, Guild, Guide) with Occupations
+// Named Villagers
 const namedFolk = [
  { name: 'Adam', role: 'Farmer', x: -32, z: 25, shirt: 0x6f9e52 },
  { name: 'Eve', role: 'Hearth Keeper', x: -28, z: 24, shirt: 0xc27b5b },
@@ -761,7 +747,7 @@ const playerLimbs = playerRig.limbs;
 player.position.set(-28, terrainY(-28, 26), 26);
 scene.add(player);
 
-// Game & User State
+// Game State
 let myHandle = localStorage.getItem('eden_handle') || 'pilgrim';
 let biblico = Number(localStorage.getItem('eden_biblico') || '5000') || 5000;
 let needs = { hunger: 86, energy: 90, hygiene: 88 };
@@ -810,7 +796,7 @@ function pushCollisions(pos, r) {
 }
 
 // Upper Live Chat & Multiplayer Sync
-const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('eden_life_full_v4') : null;
+const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('eden_life_full_v5') : null;
 let ws = null;
 if (MULTIPLAYER_WS_URL) {
  try { ws = new WebSocket(MULTIPLAYER_WS_URL); ws.onmessage = e => { try { onPacket(JSON.parse(e.data)); } catch (_) {} }; } catch (_) {}
@@ -877,20 +863,19 @@ document.getElementById('chatHead').addEventListener('click', () => {
  document.getElementById('chatToggleText').textContent = chatCollapsed ? 'Show' : 'Hide';
 });
 
-// Interactive Action Handler (Farm Plots, Cooking Hearths, Animal Pens, Building Lifts & Equipment, Villagers)
+// Interactive Action Handler
 function handleInteract() {
- // 1. Check Farm Plots
  for (const fp of farmPlots) {
   if (Math.hypot(player.position.x - fp.x, player.position.z - fp.z) < 2.8) {
    if (fp.stage === 'planted') {
     fp.stage = 'growing';
     fp.stalks.scale.y = 0.65;
-    promptBar.textContent = `Farm Plot #${fp.id}: Watered & growing! Interact again to harvest.`;
+    promptBar.textContent = `Farm Plot #${fp.id}: Watered & growing! Press E again to ripen & harvest.`;
    } else if (fp.stage === 'growing') {
     fp.stage = 'ready';
     fp.stalks.scale.y = 1.15;
     fp.stalks.children.forEach(c => { c.material = ripeMat; });
-    promptBar.textContent = `Farm Plot #${fp.id}: Golden wheat & figs ready! Press E to harvest (+1,500 Biblico).`;
+    promptBar.textContent = `Farm Plot #${fp.id}: Crops ripe! Press E to harvest (+1,500 Biblico).`;
    } else {
     fp.stage = 'planted';
     fp.stalks.scale.y = 0.25;
@@ -905,32 +890,29 @@ function handleInteract() {
   }
  }
 
- // 2. Check Cooking Hearths
  for (const hr of hearths) {
   if (Math.hypot(player.position.x - hr.x, player.position.z - hr.z) < 2.6) {
    setBiblico(biblico + 2200);
    needs.hunger = clamp(needs.hunger + 22, 0, 100);
    needs.energy = clamp(needs.energy + 12, 0, 100);
    updateNeedsUI();
-   promptBar.textContent = `Cooked & ate a warm hearth feast at Hearth #${hr.id}! +2,200 Biblico`;
+   promptBar.textContent = `Cooked & ate a hearth feast at Hearth #${hr.id}! +2,200 Biblico`;
    addLiveMsg('@' + myHandle, 'cooked a hearth meal (+2,200 Biblico)');
    return;
   }
  }
 
- // 3. Check Animal Pens
  for (const pen of animalPens) {
   if (Math.hypot(player.position.x - pen.x, player.position.z - pen.z) < 5.2) {
    setBiblico(biblico + 1800);
    needs.energy = clamp(needs.energy + 10, 0, 100);
    updateNeedsUI();
-   promptBar.textContent = `Fed & tended ${pen.id}! Collected wool & milk (+1,800 Biblico)`;
+   promptBar.textContent = `Fed & tended ${pen.id}! +1,800 Biblico`;
    addLiveMsg('@' + myHandle, `tended ${pen.id} (+1,800 Biblico)`);
    return;
   }
  }
 
- // 4. Check House Lift & Interior Equipment
  for (const b of buildings) {
   if (Math.abs(player.position.x - b.x) < b.w * 0.48 && Math.abs(player.position.z - b.z) < b.d * 0.48) {
    b.targetFloor = b.targetFloor === 0 ? 1 : 0;
@@ -938,12 +920,11 @@ function handleInteract() {
    needs.energy = clamp(needs.energy + 14, 0, 100);
    needs.hygiene = clamp(needs.hygiene + 14, 0, 100);
    updateNeedsUI();
-   promptBar.textContent = `${b.name}: Lift moved to ${b.targetFloor === 1 ? 'Upper Suite (Bed & Washbasin)' : 'Ground Floor (Kitchen & Hearth)'}`;
+   promptBar.textContent = `${b.name}: Lift moved to ${b.targetFloor === 1 ? 'Upper Floor (Bed & Washbasin)' : 'Ground Floor (Kitchen & Hearth)'}`;
    return;
   }
  }
 
- // 5. Check Named Villagers
  for (const v of villagers) {
   if (Math.hypot(player.position.x - v.group.position.x, player.position.z - v.group.position.z) < 3.4) {
    addLiveMsg(`${v.name} (${v.role})`, 'Shalom! Tend the farm plots, hearths, and animal pens for Biblico rewards.');
@@ -979,7 +960,6 @@ function toggleRide() {
 document.getElementById('interactBtn').onclick = handleInteract;
 document.getElementById('rideBtn').onclick = toggleRide;
 
-// Camera Modes
 document.querySelectorAll('.camBtn').forEach(btn => {
  btn.addEventListener('click', () => {
   camMode = btn.dataset.mode;
@@ -988,7 +968,6 @@ document.querySelectorAll('.camBtn').forEach(btn => {
  });
 });
 
-// Kingdoms Map Modal
 const mapList = document.getElementById('mapList');
 for (const k of KINGDOMS) {
  const row = document.createElement('div');
@@ -1008,7 +987,6 @@ for (const k of KINGDOMS) {
  mapList.appendChild(row);
 }
 
-// Quests & Hunts Modal
 const mList = document.getElementById('missionsList');
 for (const q of QUEST_LIST) {
  const row = document.createElement('div');
@@ -1026,7 +1004,6 @@ for (const q of QUEST_LIST) {
  mList.appendChild(row);
 }
 
-// Social Gifts & Biblico Transfers
 document.getElementById('sendBiblicoBtn').onclick = () => {
  const to = (document.getElementById('giftHandleInput').value || '@adam_eden').trim();
  const amt = Math.max(100, Math.floor(Number(document.getElementById('giftBiblicoInput').value) || 0));
@@ -1051,7 +1028,6 @@ document.getElementById('giftFeastBtn').onclick = () => {
  addLiveMsg('@' + myHandle, `gifted Royal Feast to ${to}`);
 };
 
-// Modals Open/Close
 document.getElementById('btnProfile').onclick = () => { document.getElementById('profileModal').style.display = 'flex'; };
 document.getElementById('closeProfile').onclick = () => { document.getElementById('profileModal').style.display = 'none'; };
 document.getElementById('btnMap').onclick = () => { document.getElementById('mapModal').style.display = 'flex'; };
@@ -1168,12 +1144,10 @@ function animate() {
  const t = clock.elapsedTime;
  waterTex.offset.y -= dt * 0.22;
 
- // Animate hearth flames
  for (const hr of hearths) {
   hr.fire.scale.y = 0.9 + Math.sin(t * 11 + hr.id) * 0.18;
  }
 
- // Animate building lifts smoothly
  for (const b of buildings) {
   const goalY = b.targetFloor === 1 ? 2.88 : 0.18;
   b.liftY += (goalY - b.liftY) * Math.min(1, dt * 4);
@@ -1197,7 +1171,6 @@ function animate() {
   for (const l of playerLimbs) l.pivot.rotation.x *= 0.78;
  }
 
- // Check if inside building for upper floor elevation & interior lighting
  let insideBldg = null;
  for (const b of buildings) {
   if (Math.abs(player.position.x - b.x) < b.w * 0.46 && Math.abs(player.position.z - b.z) < b.d * 0.46) {
@@ -1214,7 +1187,6 @@ function animate() {
   player.position.y += 0.5;
  }
 
- // Update region & biome lighting
  if (insideBldg) {
   scene.background.setHex(0x2b2016);
   scene.fog.color.setHex(0x2b2016);
@@ -1236,7 +1208,6 @@ function animate() {
   document.getElementById('regionBadge').textContent = '📍 ' + near.name;
  }
 
- // Collect golden Biblico orbs
  for (const o of orbs) {
   if (o.cd > 0) {
    o.cd -= dt;
@@ -1256,7 +1227,6 @@ function animate() {
   }
  }
 
- // Move pen livestock & wild animals (respecting pen boundaries & collisions)
  for (const a of animals) {
   a.timer -= dt;
   if (a.timer <= 0) {
@@ -1283,7 +1253,6 @@ function animate() {
   a.group.position.y = terrainY(a.group.position.x, a.group.position.z);
  }
 
- // Move named villagers
  for (const v of villagers) {
   v.timer -= dt;
   if (v.timer <= 0) {
@@ -1301,7 +1270,6 @@ function animate() {
   v.group.position.y = terrainY(v.group.position.x, v.group.position.z);
  }
 
- // Camera Modes: above | inside | eyes
  const lookTarget = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
  if (camMode === 'above') {
   camera.position.set(player.position.x + Math.sin(camYaw) * 12, player.position.y + 13, player.position.z + Math.cos(camYaw) * 12);
