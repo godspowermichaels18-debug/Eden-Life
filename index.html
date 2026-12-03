@@ -1,1 +1,412 @@
-PLACEHOLDER
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a17">
+  <title>Eden Life — 3D World</title>
+  <style>
+    :root { --glass: rgba(13, 27, 22, .82); --line: rgba(255,255,255,.18); --accent: #99ba79; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #101a17; color: #f6f7f3; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    button, select, input { font: inherit; }
+    button { cursor: pointer; }
+    #game, #game canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #game canvas { display: block; touch-action: none; }
+    .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(10px); }
+    #top { position: fixed; z-index: 5; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { padding: 8px 11px; font-size: 13px; }
+    #brand { font-weight: 800; }
+    #accountButton { position: fixed; z-index: 8; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); padding: 9px 12px; color: white; }
+    #bottom { position: fixed; z-index: 6; left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 10px; }
+    #controls { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 5px; }
+    .move { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 15px; background: var(--glass); color: white; user-select: none; touch-action: none; }
+    .move.active { background: #6e9460; }
+    #up { grid-column: 2; } #left { grid-column: 1; grid-row: 2; } #stop { grid-column: 2; grid-row: 2; font-size: 11px; } #right { grid-column: 3; grid-row: 2; } #down { grid-column: 2; grid-row: 3; }
+    #status { max-width: 220px; padding: 9px 11px; font-size: 12px; }
+    #settings { position: fixed; z-index: 6; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 180px; padding: 10px; }
+    #settings label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; font-size: 12px; }
+    select, input { border: 1px solid #59705f; border-radius: 8px; background: #20322a; color: white; padding: 6px; }
+    #loading { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; text-align: center; background: linear-gradient(145deg,#17251f,#2c4432); }
+    #loading.hide { display: none; }
+    #loadingError { max-width: 430px; color: #ffd2ab; display: none; margin-top: 12px; }
+    #account { position: fixed; z-index: 40; inset: 0; display: none; place-items: center; padding: 18px; background: rgba(4,10,7,.82); backdrop-filter: blur(12px); }
+    #account.open { display: grid; }
+    #accountCard { width: min(430px, 100%); max-height: 90vh; overflow: auto; padding: 22px; background: #14241b; border: 1px solid #6c8a70; border-radius: 20px; }
+    #accountCard input, #accountCard button { width: 100%; margin: 6px 0; padding: 11px; }
+    #accountCard button { border: 1px solid #526c59; border-radius: 10px; background: #20352a; color: white; }
+    #accountCard .primary { background: #6b965d; font-weight: 800; }
+    #accountMessage { min-height: 20px; color: #f4d6a0; font-size: 13px; }
+    #sessionBox { display: none; margin: 8px 0; padding: 10px; border: 1px solid #486350; border-radius: 10px; background: #1a2d22; font-size: 13px; }
+    @media (max-width: 650px) { #controls { grid-template-columns: repeat(3,46px); grid-template-rows: repeat(3,46px); } #status { max-width: 130px; } #settings { width: 155px; } }
+    @media (orientation: landscape) and (max-height: 520px) { #bottom { left: auto; right: calc(12px + env(safe-area-inset-right)); } #settings { left: calc(12px + env(safe-area-inset-left)); right: auto; } }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="top">
+    <div class="pill glass" id="brand">🌿 EDEN LIFE</div>
+    <div class="pill glass" id="quality">3D WORLD · LOADING</div>
+  </div>
+  <button class="glass" id="accountButton">Account / Sign in</button>
+
+  <div id="bottom">
+    <div id="controls" aria-label="Movement controls">
+      <button class="move" id="up" aria-label="Move forward">▲</button>
+      <button class="move" id="left" aria-label="Move left">◀</button>
+      <button class="move" id="stop" aria-label="Stop">STOP</button>
+      <button class="move" id="right" aria-label="Move right">▶</button>
+      <button class="move" id="down" aria-label="Move backward">▼</button>
+    </div>
+    <div class="glass" id="status">Ready · Garden</div>
+  </div>
+
+  <div class="glass" id="settings">
+    <label>Graphics
+      <select id="qualitySelect"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+    </label>
+    <label>Shadows <input id="shadowToggle" type="checkbox" checked></label>
+  </div>
+
+  <div id="account">
+    <div id="accountCard">
+      <h2>🌿 Eden Life</h2>
+      <p>Sign in or create an account.</p>
+      <div id="sessionBox"></div>
+      <button class="primary" id="guestButton">Continue as Guest</button>
+      <input id="nameInput" autocomplete="name" placeholder="Display name">
+      <input id="emailInput" autocomplete="email" type="email" placeholder="Email">
+      <input id="passwordInput" autocomplete="current-password" type="password" placeholder="Password (8+ characters)">
+      <button class="primary" id="registerButton">Create account</button>
+      <button id="loginButton">Sign in</button>
+      <button id="googleButton">Continue with Google</button>
+      <button id="logoutButton" style="display:none">Sign out</button>
+      <div id="accountMessage"></div>
+      <button id="closeAccount">Return to world</button>
+    </div>
+  </div>
+
+  <div id="loading">
+    <div>
+      <h1>EDEN LIFE</h1>
+      <p>Preparing the world…</p>
+      <div id="loadingError"></div>
+    </div>
+  </div>
+
+<script type="module">
+const host = document.querySelector('#game');
+const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT = '6b0c8a13000258d6959b';
+
+let THREE, scene, camera, renderer, clock, player;
+let yaw = 0, pitch = .25, dragging = false, dragX = 0, dragY = 0;
+const keys = new Set();
+const obstacles = [];
+const animals = [];
+
+const terrainHeight = (x, z) =>
+  Math.sin(x * .055) * 2.2 +
+  Math.cos(z * .045) * 1.8 +
+  Math.sin((x + z) * .025) * 3.1 +
+  Math.max(0, Math.abs(x) - 58) * .055 +
+  Math.max(0, Math.abs(z) - 58) * .035;
+
+async function boot() {
+  try {
+    THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+    initWorld();
+    setupControls();
+    setupSettings();
+    setupAccount();
+    resize();
+    addEventListener('resize', resize);
+    clock = new THREE.Clock();
+    document.querySelector('#loading').classList.add('hide');
+    requestAnimationFrame(animate);
+  } catch (error) {
+    console.error(error);
+    document.querySelector('#loadingError').style.display = 'block';
+    document.querySelector('#loadingError').textContent = 'Could not start Eden Life: ' + (error?.message || error);
+  }
+}
+
+function initWorld() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9bc9da);
+  scene.fog = new THREE.FogExp2(0x9bc9da, .006);
+
+  camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 350);
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  host.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xddefff, 0x4a653d, 2));
+  const sun = new THREE.DirectionalLight(0xfff1c9, 3);
+  sun.position.set(-45, 65, 35); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -75;
+  sun.shadow.camera.right = sun.shadow.camera.top = 75;
+  scene.add(sun);
+
+  makeTerrain(); makeRiver(); makeTrees(); makeRocks(); makePlayer(); makeAnimals(); makeSky();
+}
+
+function makeTerrain() {
+  const geometry = new THREE.PlaneGeometry(240, 240, 120, 120).rotateX(-Math.PI / 2);
+  const positions = geometry.attributes.position;
+  const colors = [];
+  const low = new THREE.Color(0x567744), high = new THREE.Color(0x8da274);
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), z = positions.getZ(i), y = terrainHeight(x, z);
+    positions.setY(i, y);
+    const color = low.clone().lerp(high, Math.max(0, Math.min(1, (y + 3) / 10)));
+    colors.push(color.r, color.g, color.b);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .94 }));
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+function makeRibbon(points, width, color) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x,z]) => new THREE.Vector3(x, 0, z)));
+  const segments = 160, positions = [], indices = [];
+  for (let i = 0; i <= segments; i++) {
+    const point = curve.getPoint(i / segments), tangent = curve.getTangent(i / segments);
+    const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+    for (const sign of [-1, 1]) {
+      const x = point.x + side.x * width * .5 * sign;
+      const z = point.z + side.z * width * .5 * sign;
+      positions.push(x, terrainHeight(x,z) + .12, z);
+    }
+  }
+  for (let i = 0; i < segments; i++) { const a=i*2; indices.push(a,a+2,a+1,a+1,a+2,a+3); }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices); geometry.computeVertexNormals();
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: .35, metalness: .12, transparent: true, opacity: .88, side: THREE.DoubleSide }));
+  mesh.receiveShadow = true; scene.add(mesh);
+}
+
+function makeRiver() {
+  makeRibbon([[-4,-120],[8,-80],[23,-45],[15,-10],[4,25],[18,65],[32,120]], 12, 0x79b4bd);
+  makeRibbon([[-34,-105],[-26,-60],[-18,-20],[-27,40],[-38,110]], 3, 0xb5a17b);
+}
+
+function makeTrees() {
+  const placements = [];
+  for (let i = 0; i < 80; i++) {
+    const x = (Math.random() - .5) * 210, z = (Math.random() - .5) * 210;
+    if (Math.abs(x) < 12 && Math.abs(z) < 14) continue;
+    if (Math.abs(x - 10 - Math.sin(z*.025)*15) < 14) continue;
+    placements.push({ x, z, height: 3 + Math.random()*1.5 });
+  }
+
+  const trunkGeometry = new THREE.CylinderGeometry(.2,.38,1,8).translate(0,.5,0);
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color:0x826044, roughness:.95 });
+  const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, placements.length);
+  trunks.castShadow = trunks.receiveShadow = true;
+
+  const crownGeometry = new THREE.IcosahedronGeometry(1.55,2);
+  const crownMaterial = new THREE.MeshStandardMaterial({ color:0x5b8448, roughness:.88 });
+  const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, placements.length);
+  crowns.castShadow = crowns.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  placements.forEach((tree, i) => {
+    const y = terrainHeight(tree.x, tree.z);
+    dummy.position.set(tree.x,y,tree.z); dummy.rotation.set(0,Math.random()*Math.PI*2,0); dummy.scale.set(1,tree.height,1); dummy.updateMatrix(); trunks.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(tree.x,y+tree.height*.82,tree.z); dummy.rotation.set(0,Math.random()*Math.PI*2,0); dummy.scale.set(1.25,1,1.25); dummy.updateMatrix(); crowns.setMatrixAt(i,dummy.matrix);
+    obstacles.push({ x:tree.x, z:tree.z, radius:.45 });
+  });
+  scene.add(trunks,crowns);
+}
+
+function makeRocks() {
+  const placements = [];
+  for (let i = 0; i < 45; i++) {
+    const x = (Math.random()-.5)*205, z = (Math.random()-.5)*205;
+    if (Math.hypot(x,z-5) < 5) continue;
+    placements.push({ x,z,scale:.45+Math.random()*1 });
+  }
+  const geometry = new THREE.DodecahedronGeometry(1,1);
+  const material = new THREE.MeshStandardMaterial({ color:0x7d7a70, roughness:.92 });
+  const rocks = new THREE.InstancedMesh(geometry, material, placements.length);
+  rocks.castShadow = rocks.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  placements.forEach((rock,i) => {
+    const y = terrainHeight(rock.x,rock.z)+rock.scale*.28;
+    dummy.position.set(rock.x,y,rock.z); dummy.rotation.set(Math.random(),Math.random(),Math.random()); dummy.scale.set(rock.scale*1.15,rock.scale*.75,rock.scale); dummy.updateMatrix(); rocks.setMatrixAt(i,dummy.matrix);
+    obstacles.push({ x:rock.x,z:rock.z,radius:rock.scale*.8 });
+  });
+  scene.add(rocks);
+}
+
+function makePlayer() {
+  player = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color:0xb9815e, roughness:.75 });
+  const cloth = new THREE.MeshStandardMaterial({ color:0x8eab83, roughness:.88 });
+  const pants = new THREE.MeshStandardMaterial({ color:0x3b4954, roughness:.9 });
+  const hair = new THREE.MeshStandardMaterial({ color:0x5b4739, roughness:.82 });
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,6,12),cloth); torso.position.y=1.42; torso.castShadow=true; player.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),skin); head.position.y=2.05; head.castShadow=true; player.add(head);
+  const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(.23,12,10,0,Math.PI*2,0,Math.PI*.6),hair); hairMesh.position.set(0,2.08,-.02); player.add(hairMesh);
+  const pelvis = new THREE.Mesh(new THREE.SphereGeometry(.26,12,8),pants); pelvis.position.y=.98; player.add(pelvis);
+
+  player.userData.limbs=[];
+  for (const side of [-1,1]) {
+    const arm = new THREE.Group(); arm.position.set(side*.36,1.66,0);
+    const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(.075,.38,4,8),cloth); armMesh.position.y=-.2; arm.castShadow=true; arm.add(armMesh); player.add(arm);
+    player.userData.limbs.push({ mesh:arm, phase:side*Math.PI });
+    const leg = new THREE.Group(); leg.position.set(side*.14,.92,0);
+    const legMesh = new THREE.Mesh(new THREE.CapsuleGeometry(.11,.7,4,8),pants); legMesh.position.y=-.36; leg.castShadow=true; leg.add(legMesh); player.add(leg);
+    player.userData.limbs.push({ mesh:leg, phase:side*Math.PI/2 });
+  }
+  player.position.set(0,terrainHeight(0,5),5); scene.add(player);
+}
+
+function makeAnimals() {
+  const mat = new THREE.MeshStandardMaterial({ color:0x89633f, roughness:.85 });
+  for (let i=0;i<5;i++) {
+    const animal=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.85,4,8),mat); body.rotation.z=Math.PI/2; body.position.y=.75; animal.add(body);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(.32,.22,.23),mat); head.position.set(.65,1.04,0); animal.add(head);
+    animal.position.set(-30+i*12,terrainHeight(-30+i*12,-20+(i%3)*12),-20+(i%3)*12);
+    scene.add(animal); animals.push({ mesh:animal, heading:Math.random()*Math.PI*2, timer:1+Math.random()*3, moving:true });
+  }
+}
+
+function makeSky() {
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0xffedbb})); sun.position.set(-75,95,-95); scene.add(sun);
+  for(let i=0;i<10;i++){
+    const cloud=new THREE.Group();
+    for(let j=0;j<3;j++){ const puff=new THREE.Mesh(new THREE.SphereGeometry(2.4,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.62})); puff.position.set(j*2,Math.random(),0); cloud.add(puff); }
+    cloud.position.set((Math.random()-.5)*180,38+Math.random()*25,(Math.random()-.5)*180); scene.add(cloud);
+  }
+}
+
+function resolveCollisions() {
+  for(const obstacle of obstacles){
+    const dx=player.position.x-obstacle.x, dz=player.position.z-obstacle.z;
+    const distance=Math.hypot(dx,dz), minimum=.5+obstacle.radius;
+    if(distance<minimum){ const safe=distance||.001; player.position.x+=(dx/safe)*(minimum-distance); player.position.z+=(dz/safe)*(minimum-distance); }
+  }
+}
+
+function setupControls() {
+  const canvas=renderer.domElement;
+  const directions=['up','down','left','right'];
+  for(const id of directions){
+    const button=document.querySelector('#'+id);
+    button.addEventListener('pointerdown',event=>{ event.preventEvent?.(); event.stopPropagation(); button.setPointerCapture?.(event.pointerId); keys.add(id); button.classList.add('active'); });
+    const release=()=>{ keys.delete(id); button.classList.remove('active'); };
+    button.addEventListener('pointerup',release); button.addEventListener('pointercancel',release); button.addEventListener('lostpointercapture',release); button.addEventListener('contextmenu',event=>event.preventDefault());
+  }
+  document.querySelector('#stop').addEventListener('pointerdown',()=>{ keys.clear(); document.querySelectorAll('.move').forEach(button=>button.classList.remove('active')); document.querySelector('#status').textContent='Stopped · Garden'; });
+
+  const keyMap={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
+  addEventListener('keydown',event=>{ if(keyMap[event.key]){ event.preventDefault(); keys.add(keyMap[event.key]); } });
+  addEventListener('keyup',event=>{ if(keyMap[event.key]) keys.delete(keyMap[event.key]); });
+  addEventListener('blur',()=>keys.clear());
+
+  canvas.addEventListener('pointerdown',event=>{ dragging=true; dragX=event.clientX; dragY=event.clientY; canvas.setPointerCapture?.(event.pointerId); });
+  canvas.addEventListener('pointermove',event=>{ if(!dragging)return; yaw -= (event.clientX-dragX)*.005; pitch=Math.max(-.05,Math.min(.85,pitch+(event.clientY-dragY)*.003)); dragX=event.clientX; dragY=event.clientY; });
+  const stopDrag=()=>dragging=false; canvas.addEventListener('pointerup',stopDrag); canvas.addEventListener('pointercancel',stopDrag);
+}
+
+function setupSettings() {
+  document.querySelector('#qualitySelect').addEventListener('change',event=>setQuality(event.target.value));
+  document.querySelector('#shadowToggle').addEventListener('change',event=>{ renderer.shadowMap.enabled=event.target.checked; });
+  setQuality('medium');
+}
+
+function setQuality(value) {
+  const ratio=value==='low'?1:value==='medium'?1.25:1.5;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratio));
+  renderer.shadowMap.enabled=document.querySelector('#shadowToggle').checked;
+  document.querySelector('#quality').textContent='3D WORLD · '+value.toUpperCase();
+  resize();
+}
+
+function resize() {
+  if(!camera||!renderer)return;
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta=Math.min(clock.getDelta(),.05), elapsed=clock.elapsedTime;
+  const forward=(keys.has('up')?1:0)-(keys.has('down')?1:0);
+  const sideways=(keys.has('right')?1:0)-(keys.has('left')?1:0);
+
+  if(forward||sideways){
+    const direction=new THREE.Vector3(-Math.sin(yaw)*forward+Math.cos(yaw)*sideways,0,-Math.cos(yaw)*forward-Math.sin(yaw)*sideways).normalize();
+    player.position.addScaledVector(direction,4.2*delta);
+    player.rotation.y=Math.atan2(direction.x,direction.z);
+    for(const limb of player.userData.limbs) limb.mesh.rotation.x=Math.sin(elapsed*9+limb.phase)*.55;
+  } else {
+    for(const limb of player.userData.limbs) limb.mesh.rotation.x*=.78;
+  }
+
+  player.position.x=Math.max(-110,Math.min(110,player.position.x));
+  player.position.z=Math.max(-110,Math.min(110,player.position.z));
+  resolveCollisions();
+  player.position.y=terrainHeight(player.position.x,player.position.z);
+
+  for(const animal of animals){
+    animal.timer-=delta;
+    if(animal.timer<=0){ animal.moving=!animal.moving; animal.timer=animal.moving?2+Math.random()*3:1+Math.random()*2; if(animal.moving)animal.heading+=Math.random()*2-1; }
+    if(animal.moving){ animal.mesh.position.x+=Math.cos(animal.heading)*.55*delta; animal.mesh.position.z-=Math.sin(animal.heading)*.55*delta; animal.mesh.rotation.y=animal.heading; }
+    animal.mesh.position.y=terrainHeight(animal.mesh.position.x,animal.mesh.position.z);
+  }
+
+  const target=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z);
+  const offset=new THREE.Vector3(Math.sin(yaw)*8,3.1+pitch*3,Math.cos(yaw)*8);
+  camera.position.copy(target).add(offset);
+  camera.position.y=Math.max(camera.position.y,terrainHeight(camera.position.x,camera.position.z)+.85);
+  camera.lookAt(target);
+  renderer.render(scene,camera);
+}
+
+function setupAccount() {
+  const account=document.querySelector('#account');
+  const message=document.querySelector('#accountMessage');
+  let sdk, client, api;
+
+  async function loadSdk(){
+    if(api)return;
+    message.textContent='Connecting…';
+    sdk=await import('https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm');
+    client=new sdk.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT);
+    api=new sdk.Account(client);
+  }
+
+  async function refresh(){
+    try{ const user=await api.get(); document.querySelector('#sessionBox').style.display='block'; document.querySelector('#sessionBox').textContent=user.email?`Signed in as ${user.name||user.email}`:'Signed in as Guest'; document.querySelector('#logoutButton').style.display='block'; document.querySelector('#accountButton').textContent=user.email?(user.name||user.email):'Guest Account'; return user; }
+    catch{ document.querySelector('#sessionBox').style.display='none'; document.querySelector('#logoutButton').style.display='none'; document.querySelector('#accountButton').textContent='Account / Sign in'; return null; }
+  }
+
+  document.querySelector('#accountButton').addEventListener('click',()=>account.classList.add('open'));
+  document.querySelector('#closeAccount').addEventListener('click',()=>account.classList.remove('open'));
+  document.querySelector('#guestButton').addEventListener('click',async()=>{ try{await loadSdk(); await api.createAnonymousSession(); await refresh(); message.textContent='Guest session created.';}catch(error){message.textContent=error.message||'Guest session failed.';} });
+  document.querySelector('#registerButton').addEventListener('click',async()=>{ try{ const name=document.querySelector('#nameInput').value.trim(),email=document.querySelector('#emailInput').value.trim(),password=document.querySelector('#passwordInput').value; if(!name||!email||password.length<8){message.textContent='Enter a name, email and 8-character password.';return;} await loadSdk(); await api.create(sdk.ID.unique(),email,password,name); await api.createEmailPasswordSession(email,password); await refresh(); message.textContent='Account created.';}catch(error){message.textContent=error.message||'Registration failed.';} });
+  document.querySelector('#loginButton').addEventListener('click',async()=>{ try{const email=document.querySelector('#emailInput').value.trim(),password=document.querySelector('#passwordInput').value;if(!email||!password){message.textContent='Enter email and password.';return;}await loadSdk();await api.createEmailPasswordSession(email,password);await refresh();message.textContent='Signed in successfully.';}catch(error){message.textContent=error.message||'Sign-in failed.';} });
+  document.querySelector('#googleButton').addEventListener('click',async()=>{try{await loadSdk();await api.createOAuth2Session('google',location.href,location.href);}catch(error){message.textContent=error.message||'Google sign-in could not start.';} });
+  document.querySelector('#logoutButton').addEventListener('click',async()=>{try{await loadSdk();await api.deleteSession('current');await refresh();message.textContent='Signed out.';}catch(error){message.textContent=error.message||'Sign-out failed.';} });
+
+  loadSdk().then(refresh).catch(()=>{message.textContent='';});
+}
+
+boot();
+</script>
+</body>
+</html>
